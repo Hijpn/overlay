@@ -563,7 +563,7 @@
           row.classList.add(index === quiz.correctIndex ? "correct" : "incorrect");
         }
         key.className = "answer-key";
-        key.textContent = String(index + 1);
+        key.textContent = String.fromCharCode(65 + index);
         label.className = "answer-label";
         label.textContent = answer;
         row.append(key, label);
