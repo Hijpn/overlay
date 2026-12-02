@@ -51,6 +51,59 @@
       isolation: isolate;
     }
 
+    .quiz-intro.mobile-intro {
+      display: flex;
+      width: min(88%, 820px);
+      height: min(72vh, 140vw, 1250px);
+      min-height: 0;
+      flex-direction: column;
+      justify-content: space-evenly;
+      gap: clamp(12px, 2vh, 36px);
+      padding: clamp(20px, 5vw, 56px);
+      text-align: center;
+    }
+
+    .mobile-intro .quiz-intro-brand {
+      font-size: clamp(22px, min(8vw, 5vh), 72px);
+    }
+
+    .mobile-intro .quiz-intro-title {
+      margin: clamp(10px, 2vh, 24px) 0 8px;
+      font-size: clamp(20px, min(6vw, 4vh), 58px);
+    }
+
+    .mobile-intro .quiz-intro-subtitle {
+      font-size: clamp(11px, min(3vw, 2vh), 26px);
+    }
+
+    .mobile-intro .quiz-intro-radar {
+      display: grid;
+      width: min(65%, 28vh, 500px);
+      max-width: none;
+      flex: 0 0 auto;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(0, 200, 255, .3);
+    }
+
+    .mobile-intro .quiz-intro-countdown {
+      position: relative;
+      z-index: 1;
+      width: 65%;
+      border: 0;
+      box-shadow: none;
+      font-size: clamp(55px, min(18vw, 11vh), 180px);
+      text-shadow: 0 0 24px rgba(0, 200, 255, .7);
+    }
+
+    .mobile-intro .quiz-intro-route {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      width: 85%;
+      flex: 0 0 2px;
+    }
+
     .quiz-card {
       position: absolute;
       top: 50%;
@@ -452,14 +505,15 @@
 </head>
 <body>
   <main class="overlay" aria-label="Vertical live quiz overlay">
-    <section class="quiz-intro" id="quiz-intro" aria-live="polite" hidden>
+    <section class="quiz-intro mobile-intro" id="quiz-intro" aria-live="polite" hidden>
       <div class="quiz-intro-copy">
         <div class="quiz-intro-brand">SKY STATIONS</div>
         <h1 class="quiz-intro-title" id="intro-title">ARE YOU READY?</h1>
         <p class="quiz-intro-subtitle" id="intro-subtitle">PREPARE FOR TAKEOFF</p>
       </div>
-      <div class="quiz-intro-countdown" id="intro-countdown">3</div>
-      <div class="quiz-intro-radar" aria-hidden="true"></div>
+      <div class="quiz-intro-radar">
+        <div class="quiz-intro-countdown" id="intro-countdown">3</div>
+      </div>
       <div class="quiz-intro-route" aria-hidden="true"><img class="quiz-intro-plane" src="assets/airplane.png" alt=""></div>
     </section>
     <article class="quiz-card" id="quiz-card" data-theme="flight-deck" aria-live="polite" hidden>

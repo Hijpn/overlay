@@ -49,6 +49,18 @@
       assert(card.hidden && intro.hidden, "Idle overlay must be hidden.");
       win.renderRemoteState(sequence);
       assert(card.hidden && !intro.hidden, "Opening must appear when the quiz starts.");
+      if (index === 1) {
+        const copy = intro.querySelector(".quiz-intro-copy").getBoundingClientRect();
+        const radar = intro.querySelector(".quiz-intro-radar");
+        const radarBounds = radar.getBoundingClientRect();
+        const route = intro.querySelector(".quiz-intro-route").getBoundingClientRect();
+        const bounds = intro.getBoundingClientRect();
+        assert(radar.contains(win.document.getElementById("intro-countdown")) &&
+          copy.bottom <= radarBounds.top && radarBounds.bottom <= route.top &&
+          bounds.top >= 0 && bounds.bottom <= win.innerHeight &&
+          intro.scrollHeight <= intro.clientHeight,
+        "Mobile opening must fit vertically, with the countdown inside the radar.");
+      }
       sequence.startedAt = now - 4000;
       if (index === 1) {
         win.applyRemoteMobileSettings({ val: function () {
