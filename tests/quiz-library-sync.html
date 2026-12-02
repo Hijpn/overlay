@@ -70,6 +70,7 @@
       const library = frame.contentWindow.createQuizLibrary();
       library.connect(libraryRef, selectionRef);
       library.setConnected(true);
+      frame.contentWindow.testLibrary = library;
       return frame.contentWindow;
     }
     const pc = await setup("pc");
@@ -81,7 +82,17 @@
     }
     function question(win) { return win.document.getElementById("question").value; }
     assert(question(pc) === "First" && question(mobile) === "First", "Initial shared selection was not loaded");
+    const allQuestions = pc.testLibrary.getSequence();
+    assert(allQuestions.firstNumber === 1 && allQuestions.questions.length === 2, "Automatic quiz did not include all questions");
     select(pc, "second");
+    const remaining = pc.testLibrary.getSequence();
+    assert(remaining.firstNumber === 2 && remaining.totalQuestions === 2 && remaining.questions[0].question === "Second",
+      "Automatic quiz did not start at the selected question");
+    pc.document.getElementById("question").value = "Unsaved change";
+    let unsavedRejected = false;
+    try { pc.testLibrary.getSequence(); } catch (error) { unsavedRejected = error.message.includes("Save or discard"); }
+    assert(unsavedRejected, "Automatic quiz accepted unsaved edits");
+    pc.document.getElementById("question").value = "Second";
     assert(question(mobile) === "Second", "PC selection did not reach mobile");
     select(mobile, "first");
     assert(question(pc) === "First", "Mobile selection did not reach PC");

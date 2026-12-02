@@ -8,7 +8,9 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <link rel="stylesheet" href="quiz-colors.css?v=20261127-4">
+  <link rel="stylesheet" href="quiz-intro.css?v=20261202-1">
   <script src="quiz-airline.js?v=20261127-3"></script>
+  <script src="quiz-sequence.js?v=20261202-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -684,6 +686,16 @@
 </head>
 <body>
   <main class="overlay" aria-label="Aviation quiz overlay">
+    <section class="quiz-intro" id="quiz-intro" aria-live="polite" hidden>
+      <div class="quiz-intro-copy">
+        <div class="quiz-intro-brand">SKY STATIONS</div>
+        <h1 class="quiz-intro-title" id="intro-title">ARE YOU READY?</h1>
+        <p class="quiz-intro-subtitle" id="intro-subtitle">PREPARE FOR TAKEOFF</p>
+      </div>
+      <div class="quiz-intro-countdown" id="intro-countdown">3</div>
+      <div class="quiz-intro-radar" aria-hidden="true"></div>
+      <div class="quiz-intro-route" aria-hidden="true"><img class="quiz-intro-plane" src="assets/airplane.png" alt=""></div>
+    </section>
     <article class="quiz-ticket" id="quiz-ticket" data-theme="flight-deck">
       <section class="ticket-main" aria-live="polite">
         <header class="quiz-header">
@@ -723,9 +735,15 @@
     const timerValue = document.getElementById("timer-value");
     const timerTrack = document.getElementById("timer-track");
     const quizStatus = document.getElementById("quiz-status");
+    const quizIntro = document.getElementById("quiz-intro");
+    const introTitle = document.getElementById("intro-title");
+    const introSubtitle = document.getElementById("intro-subtitle");
+    const introCountdown = document.getElementById("intro-countdown");
     const overlayTranslations = {
       en: {
         aviationQuiz: "Aviation quiz",
+        introTitle: "ARE YOU READY?",
+        introSubtitle: "PREPARE FOR TAKEOFF",
         secondsLeft: "Seconds left",
         answer: "ANSWER",
         timeUp: "TIME UP",
@@ -733,6 +751,8 @@
       },
       pt: {
         aviationQuiz: "Quiz de aviação",
+        introTitle: "ESTÁ PRONTO?",
+        introSubtitle: "PREPARE-SE PARA DECOLAR",
         secondsLeft: "Segundos restantes",
         answer: "RESPOSTA",
         timeUp: "TEMPO ESGOTADO",
@@ -740,6 +760,8 @@
       },
       ja: {
         aviationQuiz: "航空クイズ",
+        introTitle: "準備はいいですか？",
+        introSubtitle: "離陸の準備をしましょう",
         secondsLeft: "残り秒数",
         answer: "正解",
         timeUp: "時間切れ",
@@ -754,10 +776,14 @@
     let overlayLanguage = "en";
     let localizedStatus = null;
     let timedOutMessage = false;
+    let sequenceTimer = 0;
+    let sequencePhase = "";
 
     function renderLanguage() {
       const translations = overlayTranslations[overlayLanguage];
       document.documentElement.lang = overlayLanguage;
+      introTitle.textContent = translations.introTitle;
+      introSubtitle.textContent = translations.introSubtitle;
       document.querySelectorAll("[data-language-key]").forEach(function (element) {
         element.textContent = translations[element.dataset.languageKey];
       });
@@ -877,6 +903,43 @@
       setLocalizedStatus(timedOut ? "timeUp" : "answer");
     }
 
+    function renderRemoteState(state) {
+        window.clearInterval(sequenceTimer);
+        sequenceTimer = 0;
+        sequencePhase = "";
+        if (!state || state.status !== "sequence") {
+          quizIntro.hidden = true;
+          quizTicket.hidden = false;
+          renderQuizState(state);
+          return;
+        }
+        if (!QuizSequence.validate(state)) {
+          quizIntro.hidden = true;
+          quizTicket.hidden = false;
+          showWaiting("The host sent invalid quiz data. Please republish the question.", "INVALID QUIZ DATA");
+          console.error("Firebase returned an invalid quiz sequence:", state);
+          return;
+        }
+        function tickSequence() {
+          const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
+          const phaseKey = phase.status + ":" + (phase.questionNumber || "") + ":" + (phase.countdown || "");
+          if (phaseKey === sequencePhase) return;
+          sequencePhase = phaseKey;
+          if (phase.status === "intro") {
+            clearTimer();
+            quizTicket.hidden = true;
+            quizIntro.hidden = false;
+            introCountdown.textContent = String(phase.countdown);
+          } else {
+            quizIntro.hidden = true;
+            quizTicket.hidden = false;
+            renderQuizState(phase);
+          }
+        }
+        tickSequence();
+        sequenceTimer = window.setInterval(tickSequence, 100);
+    }
+
     function renderQuizState(state) {
       if (!state || state.status === "idle") {
         showWaiting("Waiting for the host to publish a question.", "WAITING FOR HOST");
@@ -952,6 +1015,9 @@
 
     function showFirebaseError(message, error) {
       if (error) console.error(message, error);
+      window.clearInterval(sequenceTimer);
+      quizIntro.hidden = true;
+      quizTicket.hidden = false;
       showWaiting(message, "FIREBASE ERROR");
     }
 
@@ -974,7 +1040,7 @@
           console.error("Firebase server clock unavailable:", error);
         });
         database.ref("quizOverlayState").on("value", function (snapshot) {
-          renderQuizState(snapshot.val());
+          renderRemoteState(snapshot.val());
         }, function (error) {
           showFirebaseError("Couldn't read the live quiz. Check Firebase database permissions.", error);
         });

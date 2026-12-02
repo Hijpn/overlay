@@ -359,6 +359,18 @@ function createQuizLibrary() {
   });
   return {
     setConnected: function (value) { connected = value; updateButtons(); },
+    getSequence: function () {
+      if (!ready || !selectionReady) throw new Error("Saved questions are not ready.");
+      const keys = Object.keys(questions);
+      const index = keys.indexOf(select.value);
+      if (index < 0) throw new Error("Select a saved question to start the automatic quiz.");
+      if (hasUnsavedChanges()) throw new Error("Save or discard changes to the selected question before starting automatically.");
+      return {
+        questions: keys.slice(index).map(function (key) { return questions[key]; }),
+        firstNumber: index + 1,
+        totalQuestions: keys.length
+      };
+    },
     connect: function (libraryRef, selectedQuestionRef) {
       ref = libraryRef;
       selectionRef = selectedQuestionRef;

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Quiz sequence tests</title>
+  <script src="../quiz-sequence.js"></script>
+</head>
+<body>
+  <pre id="result">Running...</pre>
+  <script>
+    const first = { question: "First?", answers: ["A", "B", "C", "D"], correctIndex: 0, explanation: "" };
+    const second = { question: "Second?", answers: ["A", "B", "C", "D"], correctIndex: 1, explanation: "Why" };
+    const sequence = {
+      status: "sequence", mode: "automatic", startedAt: 100000,
+      durationSeconds: 5, answerSeconds: 2, firstNumber: 2, totalQuestions: 3,
+      questions: [first, second]
+    };
+    function expect(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+    try {
+      expect(QuizSequence.resolve(sequence, 100000).countdown === 3, "Intro starts at 3.");
+      expect(QuizSequence.resolve(sequence, 102999).countdown === 1, "Intro ends at 1.");
+      expect(QuizSequence.resolve(sequence, 103000).status === "active", "First question starts after intro.");
+      expect(QuizSequence.resolve(sequence, 107999).questionNumber === 2, "Selected question keeps its number.");
+      expect(QuizSequence.resolve(sequence, 108000).status === "revealed", "Answer is revealed on time.");
+      expect(QuizSequence.resolve(sequence, 109999).question === "First?", "Answer remains visible for configured duration.");
+      expect(QuizSequence.resolve(sequence, 110000).question === "Second?", "Next question begins on time.");
+      expect(QuizSequence.resolve(sequence, 117000).status === "complete", "Sequence completes after last answer.");
+      const manual = Object.assign({}, sequence, { mode: "manual", questions: [first] });
+      expect(QuizSequence.resolve(manual, 200000).status === "revealed", "Manual answer stays revealed.");
+      expect(QuizSequence.resolve(Object.assign({}, sequence, { answerSeconds: 0 }), 100000) === null, "Invalid timing is rejected.");
+      document.getElementById("result").textContent = "PASS";
+    } catch (error) {
+      document.getElementById("result").textContent = "FAIL: " + error.message;
+      throw error;
+    }
+  </script>
+</body>
+</html>

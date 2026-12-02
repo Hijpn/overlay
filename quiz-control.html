@@ -8,7 +8,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
-  <script src="quiz-library.js?v=20261126-1"></script>
+  <script src="quiz-library.js?v=20261202-2"></script>
+  <script src="quiz-sequence.js?v=20261202-1"></script>
   <script src="quiz-airline.js?v=20261127-3"></script>
   <script src="quiz-auth.js?v=20261127-1"></script>
   <style>
@@ -529,6 +530,16 @@
 
       <section class="card">
         <h2 class="section-heading"><span class="step">04</span>Timer</h2>
+        <label for="quiz-mode">Quiz mode
+          <select id="quiz-mode">
+            <option value="manual">Manual — publish each question</option>
+            <option value="automatic">Automatic — play saved questions in order</option>
+          </select>
+        </label>
+        <label for="answer-seconds">Seconds to show the answer (automatic)
+          <input id="answer-seconds" type="number" min="1" max="120" value="5">
+        </label>
+        <p class="feedback">Automatic starts at the selected saved question and continues to the end, even if this control is closed. In manual mode, use Clear overlay to start a new quiz with the opening again.</p>
         <label for="duration">
           <span class="range-heading">
             <span>Answer time</span>
@@ -555,6 +566,8 @@
     const form = document.getElementById("quiz-form");
     const durationSlider = document.getElementById("duration");
     const durationOutput = document.getElementById("duration-output");
+    const quizMode = document.getElementById("quiz-mode");
+    const answerSecondsInput = document.getElementById("answer-seconds");
     const questionFontSizeSlider = document.getElementById("question-font-size");
     const questionFontSizeOutput = document.getElementById("question-font-size-output");
     const answerFontSizeSlider = document.getElementById("answer-font-size");
@@ -584,6 +597,7 @@
     let designSettingsRef = null;
     let languageSettingsRef = null;
     let currentQuiz = null;
+    let remoteQuiz = null;
     let serverTimeOffset = 0;
     let serverClockReady = false;
     let connected = false;
@@ -784,9 +798,13 @@
     }
 
     function updateButtons() {
-      startButton.disabled = !connected || !serverClockReady;
+      startButton.disabled = !connected || !serverClockReady ||
+        (currentQuiz && currentQuiz.status === "intro") ||
+        (remoteQuiz && remoteQuiz.status === "sequence" && remoteQuiz.mode === "automatic" &&
+          currentQuiz && currentQuiz.status !== "complete");
       clearButton.disabled = !connected;
-      revealButton.disabled = !connected || !currentQuiz || currentQuiz.status !== "active";
+      revealButton.disabled = !connected || !currentQuiz || currentQuiz.status !== "active" ||
+        (remoteQuiz && remoteQuiz.status === "sequence" && remoteQuiz.mode === "automatic");
       questionFontSizeSlider.disabled = !connected;
       answerFontSizeSlider.disabled = !connected;
       answerNumberFontSizeSlider.disabled = !connected;
@@ -812,7 +830,16 @@
     }
 
     function renderLiveState(state) {
-      currentQuiz = state;
+      const newRemoteState = state !== remoteQuiz;
+      remoteQuiz = state;
+      currentQuiz = state && state.status === "sequence" ? QuizSequence.resolve(state, serverNow()) : state;
+      if (state && state.status === "sequence" && !currentQuiz) {
+        if (newRemoteState) console.error("Firebase returned an invalid quiz sequence:", state);
+        liveSummary.textContent = "The quiz sequence is invalid. Clear the overlay and start again.";
+        updateButtons();
+        return;
+      }
+      state = currentQuiz;
       timeoutUpdatePending = false;
       if (!state || state.status === "idle") {
         liveSummary.textContent = "The overlay is waiting for the host to publish a question.";
@@ -823,6 +850,8 @@
         liveSummary.textContent = "The correct answer has been revealed on the overlay.";
       } else if (state.status === "complete") {
         liveSummary.textContent = "The quiz is complete.";
+      } else if (state.status === "intro") {
+        liveSummary.textContent = "The quiz opening is playing.";
       } else {
         liveSummary.textContent = "The overlay received an unrecognized quiz state.";
       }
@@ -835,6 +864,15 @@
 
     function revealCurrentAnswer(timedOut) {
       if (!connected || !databaseRef || !currentQuiz || currentQuiz.status !== "active") return;
+      if (remoteQuiz && remoteQuiz.status === "sequence") {
+        if (remoteQuiz.mode !== "manual") return;
+        const revealed = Object.assign({}, currentQuiz, { status: "revealed", revealedAt: serverNow() });
+        databaseRef.set(revealed).catch(function (error) {
+          console.error("Could not reveal the quiz answer:", error);
+          setFeedback("Could not update Firebase: " + error.message, "error");
+        });
+        return;
+      }
       if (timedOut) timeoutUpdatePending = true;
       databaseRef.update({
         status: "revealed",
@@ -850,7 +888,7 @@
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      if (!connected || !databaseRef) {
+      if (!connected || !serverClockReady || !databaseRef) {
         setFeedback("Not connected to Firebase. Reconnect before publishing.", "error");
         return;
       }
@@ -875,23 +913,55 @@
       }
 
       const startedAt = serverNow();
-      const state = {
-        status: "active",
+      const questionData = {
         question: question,
         answers: answers,
         correctIndex: correctIndex,
-        explanation: document.getElementById("explanation").value.trim(),
+        explanation: document.getElementById("explanation").value.trim()
+      };
+      let state = {
+        status: "active",
+        ...questionData,
         questionNumber: questionNumber,
         totalQuestions: totalQuestions,
         durationSeconds: durationSeconds,
         startedAt: startedAt,
         endsAt: startedAt + durationSeconds * 1000,
-        updatedAt: startedAt
+        updatedAt: startedAt,
+        introDone: true
       };
+
+      if (quizMode.value === "automatic" || !remoteQuiz || !remoteQuiz.introDone ||
+          (remoteQuiz.status === "sequence" && remoteQuiz.mode === "automatic")) {
+        const answerSeconds = quizMode.value === "automatic" ? Number(answerSecondsInput.value) : 5;
+        if (!Number.isInteger(answerSeconds) || answerSeconds < 1 || answerSeconds > 120) {
+          setFeedback("Answer display time must be between 1 and 120 seconds.", "error");
+          return;
+        }
+        let sequence = { questions: [questionData], firstNumber: questionNumber, totalQuestions: totalQuestions };
+        if (quizMode.value === "automatic") {
+          try {
+            sequence = quizLibrary.getSequence();
+          } catch (error) {
+            setFeedback(error.message, "error");
+            return;
+          }
+        }
+        state = Object.assign({}, sequence, {
+          status: "sequence",
+          mode: quizMode.value,
+          startedAt: startedAt,
+          durationSeconds: durationSeconds,
+          answerSeconds: answerSeconds,
+          introDone: true
+        });
+      }
 
       startButton.disabled = true;
       databaseRef.set(state).then(function () {
-        setFeedback("Question published. The overlay timer has started.", "success");
+        setFeedback(state.status === "sequence"
+          ? "Quiz started. The opening is playing on the overlays."
+          : "Question published. The overlay timer has started.", "success");
       }).catch(function (error) {
         console.error("Could not publish the quiz question:", error);
         setFeedback("Could not publish to Firebase: " + error.message, "error");
@@ -918,6 +988,10 @@
     });
 
     window.setInterval(function () {
+      if (remoteQuiz && remoteQuiz.status === "sequence") {
+        renderLiveState(remoteQuiz);
+        return;
+      }
       if (!currentQuiz || currentQuiz.status !== "active" || timeoutUpdatePending) return;
       if (Number(currentQuiz.endsAt) <= serverNow()) revealCurrentAnswer(true);
     }, 250);
