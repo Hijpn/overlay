@@ -73,7 +73,7 @@
       border: 3px solid rgba(63, 157, 255, 0.86);
       border-radius: var(--question-radius, 0px);
       color: var(--ink);
-      font-size: var(--mobile-question-size, clamp(20px, min(7.4cqw, var(--question-size)), 58px));
+      font-size: calc(var(--mobile-question-size, clamp(22px, min(7.8cqw, var(--question-size)), 60px)) + 2px);
       font-weight: 850;
       line-height: 1.1;
       text-align: center;
@@ -93,7 +93,7 @@
       display: block;
       margin-bottom: 7px;
       color: var(--muted);
-      font-size: clamp(12px, 2.8cqw, 26px);
+      font-size: clamp(13px, 3cqw, 28px);
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -128,7 +128,7 @@
       height: 100%;
       place-items: center;
       color: #fff;
-      font-size: clamp(13px, 3.4cqw, 30px);
+      font-size: clamp(14px, 3.6cqw, 32px);
       font-weight: 850;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -152,7 +152,7 @@
       border-radius: var(--answer-radius, 0px);
       background: rgba(110, 113, 120, 0.7);
       color: #fff;
-      font-size: var(--mobile-answer-size, clamp(17px, min(5.4cqw, var(--answer-size)), 40px));
+      font-size: calc(var(--mobile-answer-size, clamp(18px, min(5.8cqw, var(--answer-size)), 42px)) + 2px);
       font-weight: 850;
       line-height: 1.12;
       text-align: center;
@@ -198,7 +198,7 @@
     .feedback {
       margin: 16px 0 0;
       color: var(--muted);
-      font-size: clamp(12px, 2.5cqw, 22px);
+      font-size: clamp(13px, 2.7cqw, 24px);
       line-height: 1.35;
       text-align: center;
     }
@@ -206,7 +206,7 @@
     .feedback-explanation {
       display: block;
       margin-top: 4px;
-      font-size: clamp(14px, var(--explanation-size), 48px);
+      font-size: clamp(15px, var(--explanation-size), 50px);
     }
 
     .feedback-explanation:empty { display: none; }
@@ -214,7 +214,7 @@
     .waiting {
       margin: 0;
       color: var(--muted);
-      font-size: clamp(14px, 3cqw, 26px);
+      font-size: clamp(15px, 3.2cqw, 28px);
       text-align: center;
     }
 
