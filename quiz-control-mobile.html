@@ -356,6 +356,14 @@
       <section class="card">
         <h2 class="section-heading">Mobile overlay appearance</h2>
         <div class="field-grid">
+          <label class="full-width" for="overlay-language">
+            Overlay language
+            <select id="overlay-language" disabled>
+              <option value="en">English</option>
+              <option value="pt">Português</option>
+              <option value="ja">日本語</option>
+            </select>
+          </label>
           <label class="full-width" for="design-theme">Overlay design
             <select class="theme-select" id="design-theme" disabled>
               <option value="flight-deck">Flight Deck — current design</option>
@@ -439,6 +447,7 @@
             <input id="answer-radius" type="range" min="0" max="100" step="1" value="0" aria-valuetext="0 px" disabled>
           </label>
         </div>
+        <p class="appearance-feedback" id="language-feedback" role="status" aria-live="polite">Connect to Firebase to choose an overlay language.</p>
         <p class="appearance-feedback">Spacing adjusts the gaps around the timer and between answers. The first text size position follows the shared PC settings.</p>
         <p class="appearance-feedback" id="appearance-feedback" role="status" aria-live="polite">Connect to Firebase to adjust the mobile overlay.</p>
         <p class="feedback" id="airline-feedback" role="status" aria-live="polite">Connect to Firebase to choose an airline.</p>
@@ -482,12 +491,14 @@
     const questionTextSizeOutput = document.getElementById("question-text-size-output");
     const answerTextSizeSlider = document.getElementById("answer-text-size");
     const answerTextSizeOutput = document.getElementById("answer-text-size-output");
+    const overlayLanguageSelect = document.getElementById("overlay-language");
     const spacingSlider = document.getElementById("container-spacing");
     const spacingOutput = document.getElementById("container-spacing-output");
     const questionRadiusSlider = document.getElementById("question-radius");
     const questionRadiusOutput = document.getElementById("question-radius-output");
     const answerRadiusSlider = document.getElementById("answer-radius");
     const answerRadiusOutput = document.getElementById("answer-radius-output");
+    const languageFeedback = document.getElementById("language-feedback");
     const appearanceFeedback = document.getElementById("appearance-feedback");
     const connectionCard = document.getElementById("connection-card");
     const connectionTitle = document.getElementById("connection-title");
@@ -512,6 +523,7 @@
 
     let databaseRef = null;
     let mobileSettingsRef = null;
+    let languageSettingsRef = null;
     let currentQuiz = null;
     let serverTimeOffset = 0;
     let serverClockReady = false;
@@ -545,6 +557,48 @@
       appearanceFeedback.textContent = message;
       appearanceFeedback.className = "appearance-feedback" + (kind ? " " + kind : "");
     }
+
+    function renderOverlayLanguage(snapshot) {
+      const language = snapshot.exists() ? snapshot.val() : "en";
+      if (!["en", "pt", "ja"].includes(language)) {
+        languageFeedback.textContent = "Firebase returned an invalid overlay language.";
+        languageFeedback.className = "appearance-feedback error";
+        console.error("Invalid Firebase overlay language:", language);
+        return;
+      }
+
+      overlayLanguageSelect.value = language;
+      languageFeedback.textContent = "Language is synced with both quiz overlays.";
+      languageFeedback.className = "appearance-feedback";
+    }
+
+    function saveOverlayLanguage() {
+      if (!connected || !languageSettingsRef) {
+        languageFeedback.textContent = "Not connected to Firebase. Reconnect before changing the language.";
+        languageFeedback.className = "appearance-feedback error";
+        return;
+      }
+
+      const language = overlayLanguageSelect.value;
+      if (!["en", "pt", "ja"].includes(language)) {
+        languageFeedback.textContent = "Choose a valid overlay language.";
+        languageFeedback.className = "appearance-feedback error";
+        return;
+      }
+
+      languageFeedback.textContent = "Updating the language on both overlays...";
+      languageFeedback.className = "appearance-feedback";
+      languageSettingsRef.set(language).then(function () {
+        languageFeedback.textContent = "Overlay language updated.";
+        languageFeedback.className = "appearance-feedback success";
+      }).catch(function (error) {
+        console.error("Could not update the overlay language:", error);
+        languageFeedback.textContent = "Could not update Firebase: " + error.message;
+        languageFeedback.className = "appearance-feedback error";
+      });
+    }
+
+    overlayLanguageSelect.addEventListener("change", saveOverlayLanguage);
 
     function renderMobileSettings(snapshot) {
       const settings = snapshot.exists() ? snapshot.val() : {};
@@ -671,6 +725,7 @@
       questionRadiusSlider.disabled = !connected;
       answerRadiusSlider.disabled = !connected;
       designThemeSelect.disabled = !connected;
+      overlayLanguageSelect.disabled = !connected;
       airlineControl.setConnected(connected);
       quizLibrary.setConnected(connected);
       updateButtons();
@@ -827,6 +882,12 @@
         mobileSettingsRef.on("value", renderMobileSettings, function (error) {
           setAppearanceFeedback("Could not read mobile overlay settings: " + error.message, "error");
           console.error("Firebase mobile settings listener failed:", error);
+        });
+        languageSettingsRef = database.ref("quizOverlaySettings/language");
+        languageSettingsRef.on("value", renderOverlayLanguage, function (error) {
+          languageFeedback.textContent = "Could not read the overlay language: " + error.message;
+          languageFeedback.className = "appearance-feedback error";
+          console.error("Firebase overlay-language listener failed:", error);
         });
       }, function (message) {
         setConnectionState(false);

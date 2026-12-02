@@ -49,28 +49,6 @@
       isolation: isolate;
     }
 
-    .language-toggle {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      z-index: 10;
-      padding: 7px 10px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 999px;
-      background: rgba(6, 13, 23, 0.88);
-      color: var(--ink);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-    }
-
-    .language-toggle:focus-visible {
-      outline: 2px solid var(--cyan);
-      outline-offset: 2px;
-    }
-
     .quiz-card {
       position: absolute;
       top: 50%;
@@ -473,7 +451,6 @@
 </head>
 <body>
   <main class="overlay" aria-label="Vertical live quiz overlay">
-    <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language">EN</button>
     <article class="quiz-card" id="quiz-card" data-theme="flight-deck" aria-live="polite">
       <span class="airline-name" id="airline-name"></span>
       <h1 class="question" id="question" hidden></h1>
@@ -516,12 +493,8 @@
     const timerTrack = document.getElementById("timer-track");
     const defaultTextSizes = { question: 40, answer: 44 };
     const mobileThemes = QuizAirline.themes;
-    const languageButton = document.getElementById("language-toggle");
-    const overlayLanguages = ["en", "pt", "ja"];
     const overlayTranslations = {
       en: {
-        button: "EN",
-        switchLanguage: "Switch language (English)",
         answer: "ANSWER",
         timeUp: "TIME'S UP",
         timeIsUp: "Time is up.",
@@ -530,8 +503,6 @@
         }
       },
       pt: {
-        button: "PT",
-        switchLanguage: "Alternar idioma (Português)",
         answer: "RESPOSTA",
         timeUp: "TEMPO ESGOTADO",
         timeIsUp: "O tempo acabou.",
@@ -540,8 +511,6 @@
         }
       },
       ja: {
-        button: "日本語",
-        switchLanguage: "言語を切り替える（日本語）",
         answer: "正解",
         timeUp: "時間切れ",
         timeIsUp: "時間切れです。",
@@ -567,19 +536,23 @@
     }
 
     function renderLanguage() {
-      const translations = overlayTranslations[overlayLanguage];
       document.documentElement.lang = overlayLanguage;
-      languageButton.textContent = translations.button;
-      languageButton.setAttribute("aria-label", translations.switchLanguage);
       renderTimerLabel();
-      feedbackLabel.textContent = timedOutMessage ? translations.timeIsUp : "";
+      feedbackLabel.textContent = timedOutMessage
+        ? overlayTranslations[overlayLanguage].timeIsUp
+        : "";
     }
 
-    languageButton.addEventListener("click", function () {
-      const currentIndex = overlayLanguages.indexOf(overlayLanguage);
-      overlayLanguage = overlayLanguages[(currentIndex + 1) % overlayLanguages.length];
+    function applyRemoteLanguage(snapshot) {
+      const language = snapshot.exists() ? snapshot.val() : "en";
+      if (!Object.prototype.hasOwnProperty.call(overlayTranslations, language)) {
+        console.error("Firebase returned an invalid overlay language:", language);
+        return;
+      }
+
+      overlayLanguage = language;
       renderLanguage();
-    });
+    }
 
     renderLanguage();
 
@@ -854,6 +827,9 @@
         });
         database.ref("quizOverlaySettings/mobile").on("value", applyRemoteMobileSettings, function (error) {
           console.error("Firebase mobile settings listener failed:", error);
+        });
+        database.ref("quizOverlaySettings/language").on("value", applyRemoteLanguage, function (error) {
+          console.error("Firebase overlay-language listener failed:", error);
         });
       } catch (error) {
         showFirebaseError("Couldn't connect to Firebase. Check the database configuration.", error);
