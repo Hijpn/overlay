@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Quiz overlay tests</title>
+<pre id="result">Running...</pre>
+<iframe id="pc" title="PC overlay" width="1280" height="720"></iframe>
+<iframe id="mobile" title="Mobile overlay" width="390" height="844"></iframe>
+<script>
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  function loadOverlay(id, path) {
+    const frame = document.getElementById(id);
+    return new Promise(function (resolve, reject) {
+      frame.onload = function () {
+        const win = frame.contentWindow;
+        if (win.firebase) {
+          ["quizOverlayState", "quizOverlaySettings/mobile", ".info/serverTimeOffset"].forEach(function (path) {
+            win.firebase.database().ref(path).off();
+          });
+        }
+        resolve(win);
+      };
+      frame.onerror = reject;
+      frame.src = path;
+    });
+  }
+
+  async function runTests() {
+    const overlays = await Promise.all([
+      loadOverlay("pc", "../quiz-overlay.html"),
+      loadOverlay("mobile", "../quiz-mobile-overlay.html")
+    ]);
+    overlays.forEach(function (win, index) {
+      const card = win.document.getElementById(index === 0 ? "quiz-ticket" : "quiz-card");
+      const intro = win.document.getElementById("quiz-intro");
+      const now = Date.now() + win.eval("serverTimeOffset");
+      const sequence = {
+        status: "sequence", mode: "automatic", startedAt: now,
+        durationSeconds: 5, answerSeconds: 2, firstNumber: 1, totalQuestions: 1,
+        questions: [{
+          question: "Qual é o aeroporto internacional mais movimentado do mundo?",
+          answers: ["Aeroporto de Atlanta", "Aeroporto internacional de Tóquio",
+            "Aeroporto de Dubai", "Aeroporto de Londres Heathrow"],
+          correctIndex: 0, explanation: "Atlanta é um importante centro de conexões."
+        }]
+      };
+      win.renderRemoteState(null);
+      assert(card.hidden && intro.hidden, "Idle overlay must be hidden.");
+      win.renderRemoteState(sequence);
+      assert(card.hidden && !intro.hidden, "Opening must appear when the quiz starts.");
+      sequence.startedAt = now - 4000;
+      if (index === 1) {
+        win.applyRemoteMobileSettings({ val: function () {
+          return { questionSize: 43, answerSize: 35, spacing: 43, verticalOffset: -6 };
+        } });
+      }
+      win.renderRemoteState(sequence);
+      assert(!card.hidden && intro.hidden, "Question must appear after the opening.");
+      if (index === 1) {
+        win.positionQuizCard();
+        const bounds = card.getBoundingClientRect();
+        const answer = win.document.getElementById("answers").lastElementChild.getBoundingClientRect();
+        assert(bounds.left >= 0 && bounds.right <= win.innerWidth &&
+          bounds.top >= 0 && bounds.bottom <= win.innerHeight && answer.bottom <= bounds.bottom,
+        "Mobile quiz must fit entirely inside the viewport.");
+      }
+      sequence.startedAt = now - 9000;
+      win.renderRemoteState(sequence);
+      assert(!card.hidden, "Answer must remain visible during the answer period.");
+      if (index === 1) {
+        win.positionQuizCard();
+        const bounds = card.getBoundingClientRect();
+        const explanation = win.document.getElementById("feedback-explanation").getBoundingClientRect();
+        assert(bounds.bottom <= win.innerHeight && explanation.bottom <= bounds.bottom,
+          "Mobile explanation must fit inside the viewport.");
+      }
+      sequence.startedAt = now - 11000;
+      win.renderRemoteState(sequence);
+      assert(card.hidden && intro.hidden, "Completed overlay must be hidden.");
+      win.renderRemoteState({ status: "idle" });
+      assert(card.hidden && intro.hidden, "Cleared overlay must be hidden.");
+    });
+    document.getElementById("result").textContent = "All quiz overlay tests passed.";
+  }
+  runTests().catch(function (error) {
+    document.getElementById("result").textContent = "FAILED: " + error.message;
+    throw error;
+  });
+</script>

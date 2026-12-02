@@ -56,8 +56,6 @@
       top: 50%;
       left: 50%;
       width: min(88%, 820px);
-      max-height: 86vh;
-      overflow-y: auto;
       padding: clamp(12px, 3.2cqw, 32px);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: clamp(14px, 2.8cqw, 28px);
@@ -66,6 +64,7 @@
         var(--panel);
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
       transform: translate(-50%, calc(-50% + var(--overlay-offset-y)));
+      transform-origin: top center;
       backdrop-filter: blur(12px);
     }
 
@@ -463,7 +462,7 @@
       <div class="quiz-intro-radar" aria-hidden="true"></div>
       <div class="quiz-intro-route" aria-hidden="true"><img class="quiz-intro-plane" src="assets/airplane.png" alt=""></div>
     </section>
-    <article class="quiz-card" id="quiz-card" data-theme="flight-deck" aria-live="polite">
+    <article class="quiz-card" id="quiz-card" data-theme="flight-deck" aria-live="polite" hidden>
       <span class="airline-name" id="airline-name"></span>
       <h1 class="question" id="question" hidden></h1>
       <div class="timer" id="timer" hidden>
@@ -583,19 +582,37 @@
     renderLanguage();
 
     function positionQuizCard() {
+      if (quizCard.hidden) return;
       const viewportHeight = document.documentElement.clientHeight;
-      const cardHeight = quizCard.getBoundingClientRect().height;
       const safeMargin = Math.min(112, viewportHeight * 0.06);
+      const availableHeight = viewportHeight - 2 * safeMargin - 1;
+      quizCard.style.width = "";
+      const availableWidth = quizCard.offsetWidth;
+      let scale = 1;
+      if (quizCard.offsetHeight > availableHeight) {
+        let lower = 0;
+        let upper = 1;
+        for (let i = 0; i < 12; i += 1) {
+          const candidate = (lower + upper) / 2;
+          quizCard.style.width = availableWidth / candidate + "px";
+          if (quizCard.offsetHeight * candidate <= availableHeight) lower = candidate;
+          else upper = candidate;
+        }
+        scale = lower;
+        quizCard.style.width = availableWidth / scale + "px";
+      }
+      const cardHeight = quizCard.offsetHeight;
+      const displayedHeight = cardHeight * scale;
       const offsetPercent = parseFloat(
         window.getComputedStyle(document.documentElement).getPropertyValue("--overlay-offset-y")
       );
       const desiredCenter = viewportHeight / 2 + offsetPercent * viewportHeight / 100;
-      const minCenter = safeMargin + cardHeight / 2;
-      const maxCenter = viewportHeight - safeMargin - cardHeight / 2;
+      const minCenter = safeMargin + displayedHeight / 2;
+      const maxCenter = viewportHeight - safeMargin - displayedHeight / 2;
       const center = Math.max(minCenter, Math.min(maxCenter, desiredCenter));
 
-      quizCard.style.top = center - cardHeight / 2 + "px";
-      quizCard.style.transform = "translateX(-50%)";
+      quizCard.style.top = center - displayedHeight / 2 + "px";
+      quizCard.style.transform = "translateX(-50%) scale(" + scale + ")";
     }
 
     window.addEventListener("resize", positionQuizCard);
@@ -624,6 +641,7 @@
     function showWaiting(message) {
       clearTimer();
       currentQuiz = null;
+      quizCard.hidden = true;
       questionElement.hidden = true;
       timerElement.hidden = true;
       timerTrack.dataset.revealed = "false";
@@ -732,6 +750,7 @@
           Number(state.correctIndex) >= state.answers.length ||
           !Number.isFinite(durationSeconds) || durationSeconds < 5 || durationSeconds > 120 ||
           !Number.isFinite(endsAt)) {
+        console.error("Firebase returned invalid quiz data:", state);
         showWaiting("The host sent invalid quiz data. Please republish the question.");
         return;
       }
@@ -774,6 +793,7 @@
       feedbackElement.hidden = true;
       feedbackLabel.textContent = "";
       feedbackExplanation.textContent = "";
+      positionQuizCard();
       function tick() {
         const secondsLeft = Math.max(0, (endsAt - (Date.now() + serverTimeOffset)) / 1000);
         updateTimer(secondsLeft, durationSeconds);
@@ -858,7 +878,7 @@
     }
 
     function showFirebaseError(message, error) {
-      if (error) console.error(message, error);
+      console.error(message, error || "");
       window.clearInterval(sequenceTimer);
       quizIntro.hidden = true;
       quizCard.hidden = false;

@@ -696,7 +696,7 @@
       <div class="quiz-intro-radar" aria-hidden="true"></div>
       <div class="quiz-intro-route" aria-hidden="true"><img class="quiz-intro-plane" src="assets/airplane.png" alt=""></div>
     </section>
-    <article class="quiz-ticket" id="quiz-ticket" data-theme="flight-deck">
+    <article class="quiz-ticket" id="quiz-ticket" data-theme="flight-deck" hidden>
       <section class="ticket-main" aria-live="polite">
         <header class="quiz-header">
           <div class="brand"><span class="signal" aria-hidden="true"></span>Sky Stations</div>
@@ -861,6 +861,7 @@
     function showWaiting(message, status) {
       clearTimer();
       currentQuiz = null;
+      quizTicket.hidden = true;
       questionElement.textContent = message;
       answersElement.replaceChildren();
       feedbackElement.textContent = "";
@@ -963,6 +964,7 @@
           Number(state.correctIndex) >= state.answers.length ||
           !Number.isFinite(durationSeconds) || durationSeconds < 5 || durationSeconds > 120 ||
           !Number.isFinite(endsAt)) {
+        console.error("Firebase returned invalid quiz data:", state);
         showWaiting("The host sent invalid quiz data. Please republish the question.", "INVALID QUIZ DATA");
         return;
       }
@@ -1014,7 +1016,7 @@
     }
 
     function showFirebaseError(message, error) {
-      if (error) console.error(message, error);
+      console.error(message, error || "");
       window.clearInterval(sequenceTimer);
       quizIntro.hidden = true;
       quizTicket.hidden = false;
