@@ -49,6 +49,28 @@
       isolation: isolate;
     }
 
+    .language-toggle {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      padding: 7px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      background: rgba(6, 13, 23, 0.88);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .language-toggle:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
     .quiz-card {
       position: absolute;
       top: 50%;
@@ -451,6 +473,7 @@
 </head>
 <body>
   <main class="overlay" aria-label="Vertical live quiz overlay">
+    <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language">EN</button>
     <article class="quiz-card" id="quiz-card" data-theme="flight-deck" aria-live="polite">
       <span class="airline-name" id="airline-name"></span>
       <h1 class="question" id="question" hidden></h1>
@@ -493,10 +516,72 @@
     const timerTrack = document.getElementById("timer-track");
     const defaultTextSizes = { question: 40, answer: 44 };
     const mobileThemes = QuizAirline.themes;
+    const languageButton = document.getElementById("language-toggle");
+    const overlayLanguages = ["en", "pt", "ja"];
+    const overlayTranslations = {
+      en: {
+        button: "EN",
+        switchLanguage: "Switch language (English)",
+        answer: "ANSWER",
+        timeUp: "TIME'S UP",
+        timeIsUp: "Time is up.",
+        countdown: function (seconds) {
+          return seconds + (seconds === 1 ? " SEC LEFT" : " SECS LEFT");
+        }
+      },
+      pt: {
+        button: "PT",
+        switchLanguage: "Alternar idioma (Português)",
+        answer: "RESPOSTA",
+        timeUp: "TEMPO ESGOTADO",
+        timeIsUp: "O tempo acabou.",
+        countdown: function (seconds) {
+          return seconds + (seconds === 1 ? " SEGUNDO RESTANTE" : " SEGUNDOS RESTANTES");
+        }
+      },
+      ja: {
+        button: "日本語",
+        switchLanguage: "言語を切り替える（日本語）",
+        answer: "正解",
+        timeUp: "時間切れ",
+        timeIsUp: "時間切れです。",
+        countdown: function (seconds) {
+          return "残り" + seconds + "秒";
+        }
+      }
+    };
 
     let timerId = 0;
     let currentQuiz = null;
     let serverTimeOffset = 0;
+    let overlayLanguage = "en";
+    let timerLabelMode = "countdown";
+    let displayedSeconds = 20;
+    let timedOutMessage = false;
+
+    function renderTimerLabel() {
+      const translations = overlayTranslations[overlayLanguage];
+      timerLabel.textContent = timerLabelMode === "countdown"
+        ? translations.countdown(displayedSeconds)
+        : translations[timerLabelMode];
+    }
+
+    function renderLanguage() {
+      const translations = overlayTranslations[overlayLanguage];
+      document.documentElement.lang = overlayLanguage;
+      languageButton.textContent = translations.button;
+      languageButton.setAttribute("aria-label", translations.switchLanguage);
+      renderTimerLabel();
+      feedbackLabel.textContent = timedOutMessage ? translations.timeIsUp : "";
+    }
+
+    languageButton.addEventListener("click", function () {
+      const currentIndex = overlayLanguages.indexOf(overlayLanguage);
+      overlayLanguage = overlayLanguages[(currentIndex + 1) % overlayLanguages.length];
+      renderLanguage();
+    });
+
+    renderLanguage();
 
     function positionQuizCard() {
       const viewportHeight = document.documentElement.clientHeight;
@@ -525,8 +610,9 @@
         ? Math.max(0, Math.min(1, secondsLeft / durationSeconds))
         : 0;
       const seconds = Math.max(0, Math.ceil(secondsLeft));
+      displayedSeconds = seconds;
       timerFill.style.transform = "scaleX(" + progress + ")";
-      timerLabel.textContent = seconds + (seconds === 1 ? " SEC LEFT" : " SECS LEFT");
+      renderTimerLabel();
       timerTrack.setAttribute("aria-valuemax", String(durationSeconds));
       timerTrack.setAttribute("aria-valuenow", String(seconds));
     }
@@ -546,6 +632,8 @@
       feedbackElement.hidden = true;
       feedbackLabel.textContent = "";
       feedbackExplanation.textContent = "";
+      timedOutMessage = false;
+      timerLabelMode = "countdown";
       waitingElement.hidden = false;
       waitingElement.textContent = message;
       positionQuizCard();
@@ -577,8 +665,10 @@
       renderAnswers(currentQuiz, true);
       feedbackElement.hidden = false;
       timerTrack.dataset.revealed = "true";
-      timerLabel.textContent = timedOut ? "TIME'S UP" : "ANSWER";
-      feedbackLabel.textContent = timedOut ? "Time is up." : "";
+      timedOutMessage = timedOut;
+      timerLabelMode = timedOut ? "timeUp" : "answer";
+      renderTimerLabel();
+      feedbackLabel.textContent = timedOut ? overlayTranslations[overlayLanguage].timeIsUp : "";
       feedbackExplanation.textContent = currentQuiz.explanation;
       positionQuizCard();
     }
@@ -623,6 +713,8 @@
       waitingElement.hidden = true;
       timerElement.hidden = false;
       timerTrack.dataset.revealed = state.status === "revealed" ? "true" : "false";
+      timedOutMessage = false;
+      timerLabelMode = state.status === "revealed" ? "answer" : "countdown";
 
       const questionNumber = Number(state.questionNumber);
       const totalQuestions = Number(state.totalQuestions);
@@ -637,7 +729,6 @@
       if (state.status === "revealed") {
         updateTimer(0, durationSeconds);
         feedbackElement.hidden = false;
-        timerLabel.textContent = "ANSWER";
         feedbackLabel.textContent = "";
         feedbackExplanation.textContent = currentQuiz.explanation;
         positionQuizCard();

@@ -50,6 +50,28 @@
       isolation: isolate;
     }
 
+    .language-toggle {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(5, 15, 23, 0.88);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .language-toggle:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
     .quiz-ticket {
       position: absolute;
       right: 4%;
@@ -684,6 +706,7 @@
 </head>
 <body>
   <main class="overlay" aria-label="Aviation quiz overlay">
+    <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language">EN</button>
     <article class="quiz-ticket" id="quiz-ticket" data-theme="flight-deck">
       <section class="ticket-main" aria-live="polite">
         <header class="quiz-header">
@@ -699,11 +722,11 @@
       </section>
 
       <aside class="boarding-stub" aria-label="Quiz timer and status">
-        <span class="stub-label">Aviation quiz</span>
+        <span class="stub-label" data-language-key="aviationQuiz">Aviation quiz</span>
         <span class="round-label" id="round-label">WAITING</span>
         <div class="timer-display">
           <span class="timer-value" id="timer-value">--</span>
-          <span class="timer-unit">Seconds left</span>
+          <span class="timer-unit" data-language-key="secondsLeft">Seconds left</span>
           <div class="timer-track" id="timer-track" role="progressbar" aria-label="Time to answer" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
             <div class="timer-fill" id="timer-fill"></div>
           </div>
@@ -723,11 +746,72 @@
     const timerValue = document.getElementById("timer-value");
     const timerTrack = document.getElementById("timer-track");
     const quizStatus = document.getElementById("quiz-status");
+    const languageButton = document.getElementById("language-toggle");
+    const overlayLanguages = ["en", "pt", "ja"];
+    const overlayTranslations = {
+      en: {
+        button: "EN",
+        switchLanguage: "Switch language (English)",
+        aviationQuiz: "Aviation quiz",
+        secondsLeft: "Seconds left",
+        answer: "ANSWER",
+        timeUp: "TIME UP",
+        timeIsUp: "Time's up."
+      },
+      pt: {
+        button: "PT",
+        switchLanguage: "Alternar idioma (Português)",
+        aviationQuiz: "Quiz de aviação",
+        secondsLeft: "Segundos restantes",
+        answer: "RESPOSTA",
+        timeUp: "TEMPO ESGOTADO",
+        timeIsUp: "O tempo acabou."
+      },
+      ja: {
+        button: "日本語",
+        switchLanguage: "言語を切り替える（日本語）",
+        aviationQuiz: "航空クイズ",
+        secondsLeft: "残り秒数",
+        answer: "正解",
+        timeUp: "時間切れ",
+        timeIsUp: "時間切れです。"
+      }
+    };
     const overlayThemes = QuizAirline.themes;
 
     let timerId = 0;
     let currentQuiz = null;
     let serverTimeOffset = 0;
+    let overlayLanguage = "en";
+    let localizedStatus = null;
+    let timedOutMessage = false;
+
+    function renderLanguage() {
+      const translations = overlayTranslations[overlayLanguage];
+      document.documentElement.lang = overlayLanguage;
+      languageButton.textContent = translations.button;
+      languageButton.setAttribute("aria-label", translations.switchLanguage);
+      document.querySelectorAll("[data-language-key]").forEach(function (element) {
+        element.textContent = translations[element.dataset.languageKey];
+      });
+      if (localizedStatus) quizStatus.textContent = translations[localizedStatus];
+      if (timedOutMessage && currentQuiz) {
+        feedbackElement.textContent = translations.timeIsUp + " " + currentQuiz.explanation;
+      }
+    }
+
+    languageButton.addEventListener("click", function () {
+      const currentIndex = overlayLanguages.indexOf(overlayLanguage);
+      overlayLanguage = overlayLanguages[(currentIndex + 1) % overlayLanguages.length];
+      renderLanguage();
+    });
+
+    function setLocalizedStatus(status) {
+      localizedStatus = status;
+      quizStatus.textContent = overlayTranslations[overlayLanguage][status];
+    }
+
+    renderLanguage();
 
     function applyRemoteTextSizes(snapshot) {
       const sizes = snapshot.exists() ? snapshot.val() : {};
@@ -787,6 +871,8 @@
       timerFill.style.transform = "scaleX(0)";
       timerTrack.setAttribute("aria-valuemax", "1");
       timerTrack.setAttribute("aria-valuenow", "0");
+      localizedStatus = null;
+      timedOutMessage = false;
       quizStatus.textContent = status || "WAITING FOR HOST";
     }
 
@@ -813,8 +899,10 @@
       if (!currentQuiz) return;
       clearTimer();
       renderAnswers(currentQuiz, true);
-      feedbackElement.textContent = (timedOut ? "Time's up. " : "") + currentQuiz.explanation;
-      quizStatus.textContent = timedOut ? "TIME UP" : "ANSWER";
+      timedOutMessage = timedOut;
+      feedbackElement.textContent = (timedOut ? overlayTranslations[overlayLanguage].timeIsUp + " " : "") +
+        currentQuiz.explanation;
+      setLocalizedStatus(timedOut ? "timeUp" : "answer");
     }
 
     function renderQuizState(state) {
@@ -869,11 +957,14 @@
       renderAnswers(currentQuiz, state.status === "revealed");
 
       if (state.status === "revealed") {
+        timedOutMessage = false;
         feedbackElement.textContent = currentQuiz.explanation;
-        quizStatus.textContent = "ANSWER";
+        setLocalizedStatus("answer");
         return;
       }
 
+      localizedStatus = null;
+      timedOutMessage = false;
       feedbackElement.textContent = "Choose an answer before the timer ends.";
       quizStatus.textContent = "TIMER";
 
