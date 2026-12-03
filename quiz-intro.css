@@ -40,6 +40,31 @@
   font-weight: 800;
   letter-spacing: .12em;
 }
+.quiz-intro-config {
+  margin-top: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: clamp(11px, 1vw, 14px);
+  color: #9ab0b9;
+}
+.quiz-intro-config label {
+  flex: 0 0 auto;
+}
+.quiz-intro-config input {
+  width: 60px;
+  padding: 6px 8px;
+  background: rgba(16, 39, 49, 0.6);
+  border: 1px solid #66e4e6;
+  border-radius: 4px;
+  color: #f5faff;
+  font-size: inherit;
+}
+.quiz-intro-config input:focus {
+  outline: none;
+  border-color: #19ceff;
+  box-shadow: 0 0 8px rgba(25, 206, 255, 0.5);
+}
 .quiz-intro-countdown {
   display: grid;
   width: clamp(90px, 15vw, 180px);
