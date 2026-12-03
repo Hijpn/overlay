@@ -955,7 +955,6 @@
             const phaseKey = "intro:" + remaining;
             if (phaseKey === sequencePhase) return;
             sequencePhase = phaseKey;
-            clearTimer();
             quizTicket.hidden = true;
             quizIntro.hidden = false;
             introCountdown.textContent = String(remaining);
