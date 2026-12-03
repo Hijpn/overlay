@@ -773,7 +773,19 @@
           return;
         }
         function tickSequence() {
-          const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
+          let adjustedState = state;
+          if (introStartedAt > 0) {
+            const elapsed = Date.now() - introStartedAt;
+            const introTotalDuration = introCountdownSeconds * 1000;
+            if (elapsed < introTotalDuration) {
+              const extraIntroTime = (introCountdownSeconds - 3) * 1000;
+              adjustedState = Object.assign({}, state, {
+                startedAt: state.startedAt - extraIntroTime
+              });
+            }
+          }
+          
+          const phase = QuizSequence.resolve(adjustedState, Date.now() + serverTimeOffset);
           if (introStartedAt === 0 && phase.status === "intro") {
             introStartedAt = Date.now();
           }
