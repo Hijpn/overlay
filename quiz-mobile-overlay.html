@@ -779,7 +779,6 @@
           
           if (introStartedAt === 0 && phase.status === "intro") {
             introStartedAt = Date.now();
-            introTimingAdjustment = Math.max(0, (introCountdownSeconds - 3) * 1000);
           }
           
           let isIntroPhase = false;
@@ -790,6 +789,7 @@
               isIntroPhase = true;
             } else {
               introStartedAt = 0;
+              introTimingAdjustment = Math.max(0, introTotalDuration - 3000);
             }
           }
           
