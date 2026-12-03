@@ -547,6 +547,9 @@
           </span>
           <input id="duration" type="range" min="5" max="120" step="1" value="20">
         </label>
+        <label for="intro-countdown-seconds">Countdown seconds
+          <input id="intro-countdown-seconds" type="number" min="1" max="60" value="3">
+        </label>
         <div class="button-row">
           <button class="action-button primary" id="start-question" type="submit" disabled>Publish &amp; start timer</button>
           <button class="action-button" id="reveal-answer" type="button" disabled>Reveal answer</button>
@@ -568,6 +571,7 @@
     const durationOutput = document.getElementById("duration-output");
     const quizMode = document.getElementById("quiz-mode");
     const answerSecondsInput = document.getElementById("answer-seconds");
+    const introCountdownInput = document.getElementById("intro-countdown-seconds");
     const questionFontSizeSlider = document.getElementById("question-font-size");
     const questionFontSizeOutput = document.getElementById("question-font-size-output");
     const answerFontSizeSlider = document.getElementById("answer-font-size");
@@ -790,6 +794,14 @@
 
     overlayLanguageButtons.forEach(function (button) {
       button.addEventListener("click", saveOverlayLanguage);
+    });
+
+    introCountdownInput.addEventListener("change", function () {
+      const value = parseInt(introCountdownInput.value, 10);
+      if (!connected || !Number.isInteger(value) || value < 1 || value > 60) return;
+      database.ref("quizOverlaySettings/introCountdown").set(value).catch(function (error) {
+        console.error("Could not save intro countdown:", error);
+      });
     });
 
     function setFeedback(message, kind) {
