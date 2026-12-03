@@ -600,6 +600,8 @@
     let fontSizeSettingsRef = null;
     let designSettingsRef = null;
     let languageSettingsRef = null;
+    let countdownSettingsRef = null;
+    let database = null;
     let currentQuiz = null;
     let remoteQuiz = null;
     let serverTimeOffset = 0;
@@ -1020,7 +1022,8 @@
     }
 
     try {
-      startQuizAuthentication(function (database) {
+      startQuizAuthentication(function (db) {
+        database = db;
         airlineControl.connect(database.ref("quizAirlineSettings"));
         quizLibrary.connect(database.ref("quizQuestionLibrary"), database.ref("quizSelectedQuestion"));
         database.ref(".info/serverTimeOffset").on("value", function (snapshot) {
