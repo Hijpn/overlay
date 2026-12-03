@@ -559,6 +559,7 @@
     const introTitle = document.getElementById("intro-title");
     const introSubtitle = document.getElementById("intro-subtitle");
     const introCountdown = document.getElementById("intro-countdown");
+    let introCountdownSeconds = 3;
     const defaultTextSizes = { question: 40, answer: 44 };
     const mobileThemes = QuizAirline.themes;
     const overlayTranslations = {
@@ -633,6 +634,16 @@
     }
 
     renderLanguage();
+
+    function applyRemoteCountdown(snapshot) {
+      const value = snapshot.exists() ? snapshot.val() : 3;
+      if (!Number.isInteger(value) || value < 1 || value > 60) {
+        console.error("Firebase returned invalid intro countdown:", value);
+        return;
+      }
+      introCountdownSeconds = value;
+      introCountdown.textContent = String(value);
+    }
 
     function positionQuizCard() {
       if (quizCard.hidden) return;
@@ -969,6 +980,9 @@
         });
         database.ref("quizOverlaySettings/language").on("value", applyRemoteLanguage, function (error) {
           console.error("Firebase overlay-language listener failed:", error);
+        });
+        database.ref("quizOverlaySettings/introCountdown").on("value", applyRemoteCountdown, function (error) {
+          console.error("Firebase intro-countdown listener failed:", error);
         });
       } catch (error) {
         showFirebaseError("Couldn't connect to Firebase. Check the database configuration.", error);
