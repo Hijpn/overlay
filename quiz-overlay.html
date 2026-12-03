@@ -690,10 +690,6 @@
       <div class="quiz-intro-copy">
         <h1 class="quiz-intro-title" id="intro-title">ARE YOU READY?</h1>
         <p class="quiz-intro-subtitle" id="intro-subtitle">CLEARED FOR TAKEOFF</p>
-        <div class="quiz-intro-config">
-          <label for="intro-countdown-input">Countdown (seconds):</label>
-          <input type="number" id="intro-countdown-input" min="1" max="60" value="3">
-        </div>
       </div>
       <div class="quiz-intro-countdown" id="intro-countdown">3</div>
       <div class="quiz-intro-radar" aria-hidden="true"></div>
@@ -742,7 +738,6 @@
     const introTitle = document.getElementById("intro-title");
     const introSubtitle = document.getElementById("intro-subtitle");
     const introCountdown = document.getElementById("intro-countdown");
-    const introCountdownInput = document.getElementById("intro-countdown-input");
     const overlayTranslations = {
       en: {
         aviationQuiz: "Aviation quiz",
@@ -814,13 +809,6 @@
     }
 
     renderLanguage();
-
-    introCountdownInput.addEventListener("change", function () {
-      const value = parseInt(introCountdownInput.value, 10);
-      if (Number.isInteger(value) && value >= 1 && value <= 60) {
-        introCountdown.textContent = String(value);
-      }
-    });
 
     function applyRemoteTextSizes(snapshot) {
       const sizes = snapshot.exists() ? snapshot.val() : {};
@@ -1013,7 +1001,6 @@
 
       localizedStatus = null;
       timedOutMessage = false;
-      feedbackElement.textContent = "Choose an answer before the timer ends.";
       quizStatus.textContent = "TIMER";
 
       function tick() {
