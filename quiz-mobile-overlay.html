@@ -981,6 +981,7 @@
         database.ref("quizOverlaySettings/language").on("value", applyRemoteLanguage, function (error) {
           console.error("Firebase overlay-language listener failed:", error);
         });
+        database.ref("quizOverlaySettings/introCountdown").once("value", applyRemoteCountdown);
         database.ref("quizOverlaySettings/introCountdown").on("value", applyRemoteCountdown, function (error) {
           console.error("Firebase intro-countdown listener failed:", error);
         });
