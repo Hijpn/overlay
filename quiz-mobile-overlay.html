@@ -605,6 +605,7 @@
     let sequenceTimer = 0;
     let sequencePhase = "";
     let introStartedAt = 0;
+    let introTimingAdjustment = 0;
 
     function renderTimerLabel() {
       const translations = overlayTranslations[overlayLanguage];
@@ -774,21 +775,23 @@
         }
         function tickSequence() {
           let adjustedState = state;
-          if (introStartedAt > 0) {
-            const elapsed = Date.now() - introStartedAt;
-            const introTotalDuration = introCountdownSeconds * 1000;
-            if (elapsed < introTotalDuration) {
-              const extraIntroTime = (introCountdownSeconds - 3) * 1000;
-              adjustedState = Object.assign({}, state, {
-                startedAt: state.startedAt - extraIntroTime
-              });
-            }
-          }
           
-          const phase = QuizSequence.resolve(adjustedState, Date.now() + serverTimeOffset);
+          const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
+          
           if (introStartedAt === 0 && phase.status === "intro") {
             introStartedAt = Date.now();
+            introTimingAdjustment = (introCountdownSeconds - 3) * 1000;
           }
+          
+          if (introTimingAdjustment > 0) {
+            adjustedState = Object.assign({}, state, {
+              startedAt: state.startedAt - introTimingAdjustment
+            });
+          }
+          
+          const adjustedPhase = introTimingAdjustment > 0 
+            ? QuizSequence.resolve(adjustedState, Date.now() + serverTimeOffset)
+            : phase;
           
           let isIntroPhase = false;
           if (introStartedAt > 0) {
@@ -798,6 +801,7 @@
               isIntroPhase = true;
             } else {
               introStartedAt = 0;
+              introTimingAdjustment = 0;
             }
           }
           
@@ -811,12 +815,12 @@
             quizIntro.hidden = false;
             introCountdown.textContent = String(remaining);
           } else {
-            const phaseKey = phase.status + ":" + (phase.questionNumber || "") + ":" + (phase.countdown || "");
+            const phaseKey = adjustedPhase.status + ":" + (adjustedPhase.questionNumber || "") + ":" + (adjustedPhase.countdown || "");
             if (phaseKey === sequencePhase) return;
             sequencePhase = phaseKey;
             quizIntro.hidden = true;
             quizCard.hidden = false;
-            renderQuizState(phase);
+            renderQuizState(adjustedPhase);
           }
         }
         tickSequence();
