@@ -798,14 +798,6 @@
       button.addEventListener("click", saveOverlayLanguage);
     });
 
-    introCountdownInput.addEventListener("change", function () {
-      const value = parseInt(introCountdownInput.value, 10);
-      if (!connected || !Number.isInteger(value) || value < 1 || value > 60) return;
-      database.ref("quizOverlaySettings/introCountdown").set(value).catch(function (error) {
-        console.error("Could not save intro countdown:", error);
-      });
-    });
-
     function setFeedback(message, kind) {
       feedback.textContent = message;
       feedback.className = "feedback" + (kind ? " " + kind : "");
@@ -1024,6 +1016,13 @@
     try {
       startQuizAuthentication(function (db) {
         database = db;
+        introCountdownInput.addEventListener("change", function () {
+          const value = parseInt(introCountdownInput.value, 10);
+          if (!connected || !Number.isInteger(value) || value < 1 || value > 60) return;
+          database.ref("quizOverlaySettings/introCountdown").set(value).catch(function (error) {
+            console.error("Could not save intro countdown:", error);
+          });
+        });
         airlineControl.connect(database.ref("quizAirlineSettings"));
         quizLibrary.connect(database.ref("quizQuestionLibrary"), database.ref("quizSelectedQuestion"));
         database.ref(".info/serverTimeOffset").on("value", function (snapshot) {
