@@ -229,13 +229,14 @@ const QuizAirline = (function () {
     };
   }
 
-  function connectOverlay(ref, element, label) {
+  function connectOverlay(ref, element, label, brandLabel) {
     listen(ref, function (settings) {
       element.style.setProperty("--airline-color", settings.color);
       if (settings.background) element.style.setProperty("--airline-background", settings.background);
       else element.style.removeProperty("--airline-background");
       element.style.setProperty("--airline-ink", textColor(settings.background));
       label.textContent = settings.name;
+      if (brandLabel) brandLabel.textContent = settings.name;
     }, function (error) {
       console.error("Quiz airline settings error:", error);
     });

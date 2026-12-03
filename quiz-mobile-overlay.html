@@ -989,7 +989,7 @@
           databaseURL: "https://sky-stations-default-rtdb.firebaseio.com/"
         });
         const database = firebase.database();
-        QuizAirline.connectOverlay(database.ref("quizAirlineSettings"), quizCard, document.getElementById("airline-name"));
+        QuizAirline.connectOverlay(database.ref("quizAirlineSettings"), quizCard, document.getElementById("airline-name"), null);
         database.ref(".info/serverTimeOffset").on("value", function (snapshot) {
           const value = snapshot.val();
           const offset = Number(value);
