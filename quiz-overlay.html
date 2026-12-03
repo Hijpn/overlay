@@ -698,8 +698,8 @@
     <article class="quiz-ticket" id="quiz-ticket" data-theme="flight-deck" hidden>
       <section class="ticket-main" aria-live="polite">
         <header class="quiz-header">
-          <div class="brand"><span class="signal" aria-hidden="true"></span><span id="brand-airline-name">Sky Stations</span></div>
-          <span class="quiz-kind">Boarding pass</span>
+          <div class="brand"><span class="signal" aria-hidden="true"></span>Sky Stations</div>
+          <span class="quiz-kind">Boarding pass <span class="airline-name" id="airline-name"></span></span>
         </header>
 
         <div class="question-area">
@@ -1072,7 +1072,7 @@
           databaseURL: "https://sky-stations-default-rtdb.firebaseio.com/"
         });
         const database = firebase.database();
-        QuizAirline.connectOverlay(database.ref("quizAirlineSettings"), quizTicket, null, document.getElementById("brand-airline-name"));
+        QuizAirline.connectOverlay(database.ref("quizAirlineSettings"), quizTicket, document.getElementById("airline-name"));
         database.ref(".info/serverTimeOffset").on("value", function (snapshot) {
           const value = snapshot.val();
           const offset = Number(value);

@@ -354,7 +354,7 @@
   <main class="shell">
     <header class="topbar">
       <div>
-        <div class="brand"><span class="signal" aria-hidden="true"></span><span id="brand-airline-name">Sky Stations</span></div>
+        <div class="brand"><span class="signal" aria-hidden="true"></span>Sky Stations</div>
         <h1>PC Quiz Control</h1>
       </div>
       <nav class="overlay-links" aria-label="Quiz overlays">
@@ -1024,31 +1024,6 @@
           });
         });
         airlineControl.connect(database.ref("quizAirlineSettings"));
-        database.ref("quizAirlineSettings").on("value", function (snapshot) {
-          try {
-            const settings = snapshot.val();
-            if (settings && settings.selected) {
-              const airlines = settings.customAirlines || {};
-              const names = Object.assign({
-                JAL: "Japan Airlines", ANA: "All Nippon Airways", EVA: "EVA Air",
-                CAL: "China Airlines", FDA: "Fuji Dream Airlines", SKY: "Skymark",
-                ADO: "Air Do", SNJ: "Solaseed Air", SFJ: "StarFlyer",
-                APJ: "Peach Aviation", JJP: "Jetstar Japan", KAL: "Korean Air",
-                AAR: "Asiana Airlines", CPA: "Cathay Pacific", SIA: "Singapore Airlines",
-                THA: "Thai Airways", UAL: "United Airlines", DAL: "Delta Air Lines",
-                AAL: "American Airlines"
-              }, airlines);
-              const name = names[settings.selected];
-              if (name) {
-                document.getElementById("brand-airline-name").textContent = name;
-              }
-            }
-          } catch (error) {
-            console.error("Could not update brand airline name:", error);
-          }
-        }, function (error) {
-          console.error("Firebase airline listener failed:", error);
-        });
         quizLibrary.connect(database.ref("quizQuestionLibrary"), database.ref("quizSelectedQuestion"));
         database.ref(".info/serverTimeOffset").on("value", function (snapshot) {
           const value = snapshot.val();
