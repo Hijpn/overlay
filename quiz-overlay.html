@@ -812,12 +812,14 @@
 
     function applyRemoteCountdown(snapshot) {
       const value = snapshot.exists() ? snapshot.val() : 3;
+      console.log("applyRemoteCountdown received:", value, "exists:", snapshot.exists());
       if (!Number.isInteger(value) || value < 1 || value > 60) {
         console.error("Firebase returned invalid intro countdown:", value);
         return;
       }
       introCountdownSeconds = value;
       introStartedAt = 0;
+      console.log("introCountdownSeconds set to:", introCountdownSeconds);
     }
 
     renderLanguage();
@@ -935,6 +937,7 @@
         function tickSequence() {
           const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
           if (introStartedAt === 0 && phase.status === "intro") {
+            console.log("Starting intro with introCountdownSeconds =", introCountdownSeconds);
             introStartedAt = Date.now();
           }
           
