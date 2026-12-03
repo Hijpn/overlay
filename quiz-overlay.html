@@ -778,6 +778,7 @@
     let timedOutMessage = false;
     let sequenceTimer = 0;
     let sequencePhase = "";
+    let introStartedAt = 0;
 
     function renderLanguage() {
       const translations = overlayTranslations[overlayLanguage];
@@ -933,15 +934,27 @@
         }
         function tickSequence() {
           const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
-          const phaseKey = phase.status + ":" + (phase.questionNumber || "") + ":" + (phase.countdown || "");
-          if (phaseKey === sequencePhase) return;
-          sequencePhase = phaseKey;
           if (phase.status === "intro") {
+            if (introStartedAt === 0) {
+              introStartedAt = Date.now();
+            }
+            const elapsed = Date.now() - introStartedAt;
+            const remaining = Math.max(0, introCountdownSeconds - Math.ceil(elapsed / 1000));
+            const phaseKey = phase.status + ":" + remaining;
+            if (phaseKey === sequencePhase) return;
+            sequencePhase = phaseKey;
             clearTimer();
             quizTicket.hidden = true;
             quizIntro.hidden = false;
-            introCountdown.textContent = String(introCountdownSeconds);
+            introCountdown.textContent = String(remaining);
+            if (remaining === 0) {
+              introStartedAt = 0;
+            }
           } else {
+            introStartedAt = 0;
+            const phaseKey = phase.status + ":" + (phase.questionNumber || "") + ":" + (phase.countdown || "");
+            if (phaseKey === sequencePhase) return;
+            sequencePhase = phaseKey;
             quizIntro.hidden = true;
             quizTicket.hidden = false;
             renderQuizState(phase);
