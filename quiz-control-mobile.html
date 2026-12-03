@@ -970,7 +970,7 @@
     try {
       startQuizAuthentication(function (db) {
         database = db;
-        introCountdownInput.addEventListener("change", function () {
+        introCountdownInput.addEventListener("input", function () {
           const value = parseInt(introCountdownInput.value, 10);
           if (!connected || !Number.isInteger(value) || value < 1 || value > 60) return;
           database.ref("quizOverlaySettings/introCountdown").set(value).catch(function (error) {
