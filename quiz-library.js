@@ -66,7 +66,14 @@ function parseQuizCsv(text) {
     };
     const correct = get("correct");
     const answers = [get("answer1"), get("answer2")];
-    if (hasAnswer3) answers.push(get("answer3"), get("answer4"));
+    if (hasAnswer3) {
+      const answer3 = get("answer3");
+      const answer4 = get("answer4");
+      if ((answer3 === "") !== (answer4 === "")) {
+        throw new Error("CSV row " + row.number + " must include both answer3 and answer4, or leave both empty.");
+      }
+      if (answer3 !== "") answers.push(answer3, answer4);
+    }
     const item = {
       question: get("question"),
       answers: answers,

@@ -104,7 +104,7 @@
     select.value = Object.keys(data)[1];
     select.dispatchEvent(new Event("change"));
     assert(document.getElementById("question").value === "New second" && document.getElementById("question-number").value === "2", "Numbered import did not retain the order");
-    upload("question,answer1,answer2,correct\nTwo options,Yes,No,2");
+    upload("question,answer1,answer2,answer3,answer4,correct,number,explanation\nTwo options,Yes,No,,,2,1,Why");
     await new Promise(function (resolve) { setTimeout(resolve, 50); });
     const importedKey = Object.keys(data)[0];
     assert(Object.keys(data).length === 1 && data[importedKey].answers.length === 2, "Two-answer CSV question was not imported");

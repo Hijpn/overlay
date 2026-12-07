@@ -24,6 +24,8 @@
     assert(parseQuizCsv("question,answer1,answer2,answer3,answer4,correct\nQ,a,b,c,d,4")[0].explanation === "", "Optional explanation");
     const twoAnswers = parseQuizCsv("question,answer1,answer2,correct\nQ,yes,no,2")[0];
     assert(twoAnswers.answers.length === 2 && twoAnswers.correctIndex === 1, "Two-answer question");
+    const paddedTwoAnswers = parseQuizCsv("question,answer1,answer2,answer3,answer4,correct,number,explanation\nQ,yes,no,,,B,1,why")[0];
+    assert(paddedTwoAnswers.answers.length === 2 && paddedTwoAnswers.correctIndex === 1, "Two answers with empty optional CSV columns");
     ["A", "B", "C", "D", "a", "b", "c", "d"].forEach(function (answer, index) {
       const item = parseQuizCsv(header + "\nQ,a,b,c,d," + answer + ",why")[0];
       assert(item.correctIndex === index % 4, "Incorrect letter mapping: " + answer);
