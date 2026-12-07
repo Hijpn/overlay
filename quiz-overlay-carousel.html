@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07131c">
+  <title>Quiz Carousel Overlay</title>
+  <script>
+    if (new URLSearchParams(location.search).get("layout") === "mobile") {
+      document.documentElement.classList.add("mobile-carousel-layout");
+    }
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+  <script src="quiz-sequence.js?v=20261202-1"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      --green: #39ff14;
+      --overlay-offset-y: 0vh;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    body {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      color: #fff;
+    }
+
+    [hidden] { display: none !important; }
+
+    .carousel-container {
+      position: absolute;
+      bottom: 20px;
+      width: min(900px, calc(100vw - 32px));
+      height: min(400px, calc(100vh - 40px));
+      min-height: min(270px, calc(100vh - 40px));
+      perspective: 1200px;
+      transform: translateY(var(--overlay-offset-y));
+    }
+
+    .glow-background {
+      position: absolute;
+      right: 0;
+      bottom: -20px;
+      left: 0;
+      height: 150px;
+      border-radius: 50%;
+      background: var(--green);
+      opacity: 0.15;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+
+    .cards-wrapper {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .card {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      max-height: 100%;
+      overflow-y: auto;
+      padding: clamp(16px, 3vw, 25px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      background: rgba(15, 15, 15, 0.9);
+      color: #fff;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(150px) scale(0.9);
+      transform-origin: bottom center;
+      transition: all 0.6s cubic-bezier(0.25, 1.2, 0.5, 1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .card.active {
+      z-index: 30;
+      border-color: var(--green);
+      box-shadow: 0 10px 40px rgba(57, 255, 20, 0.2), inset 0 0 20px rgba(57, 255, 20, 0.05);
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1) rotateX(0deg);
+    }
+
+    .card.prev-1 {
+      z-index: 20;
+      border-color: rgba(255, 255, 255, 0.05);
+      opacity: 0.6;
+      visibility: visible;
+      filter: blur(2px);
+      transform: translateY(-80px) scale(0.9) rotateX(10deg);
+    }
+
+    .card.prev-2 {
+      z-index: 10;
+      border-color: rgba(255, 255, 255, 0.02);
+      opacity: 0.3;
+      visibility: visible;
+      filter: blur(4px);
+      transform: translateY(-150px) scale(0.8) rotateX(20deg);
+    }
+
+    .card.hidden-card {
+      z-index: 5;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(150px) scale(0.9);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(57, 255, 20, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(57, 255, 20, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(57, 255, 20, 0); }
+    }
+
+    .question-count {
+      color: #aaa;
+      font: 14px monospace;
+      white-space: nowrap;
+    }
+
+    .question-title {
+      margin: 0 0 20px;
+      font-size: clamp(20px, 2.5vw, 26px);
+      font-weight: 750;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .option {
+      display: flex;
+      min-width: 0;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 15px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #ccc;
+      font-size: 15px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      transition: all 0.3s;
+    }
+
+    .option-key {
+      flex: 0 0 auto;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .option.correct {
+      border-color: var(--green);
+      background: rgba(57, 255, 20, 0.1);
+      color: var(--green);
+      box-shadow: inset 0 0 10px rgba(57, 255, 20, 0.1);
+    }
+
+    .timer {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      color: #d7e3d4;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .timer-value { min-width: 62px; color: var(--green); font: 700 15px monospace; }
+
+    .timer-track {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--green);
+      transform: scaleX(1);
+      transform-origin: left center;
+      transition: transform 100ms linear;
+    }
+
+    .explanation {
+      margin: 14px 0 0;
+      padding: 12px 14px;
+      border-left: 3px solid var(--green);
+      border-radius: 0 8px 8px 0;
+      background: rgba(57, 255, 20, 0.08);
+      color: #e7f6e2;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .carousel-status {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      padding: 24px;
+      border: 1px solid rgba(57, 255, 20, 0.5);
+      border-radius: 16px;
+      background: rgba(15, 15, 15, 0.9);
+      color: var(--green);
+      font-size: clamp(18px, 3vw, 28px);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .carousel-status.error { border-color: rgba(255, 130, 120, 0.7); color: #ffaaa3; }
+
+    .mobile-carousel-layout .carousel-container {
+      bottom: 12px;
+      width: calc(100vw - 20px);
+      height: min(68vh, calc(100vh - 24px));
+      min-height: min(260px, calc(100vh - 24px));
+    }
+
+    .mobile-carousel-layout .card {
+      padding: 14px;
+      border-radius: 15px;
+    }
+
+    .mobile-carousel-layout .question-title { margin-bottom: 12px; font-size: clamp(18px, 5vw, 24px); }
+    .mobile-carousel-layout .options-grid { grid-template-columns: 1fr; gap: 7px; }
+    .mobile-carousel-layout .option { padding: 9px 11px; font-size: 14px; }
+    .mobile-carousel-layout .card.prev-1 { transform: translateY(-52px) scale(0.94) rotateX(7deg); }
+    .mobile-carousel-layout .card.prev-2 { transform: translateY(-92px) scale(0.88) rotateX(13deg); }
+
+    @media (max-width: 600px) {
+      .carousel-container {
+        bottom: 12px;
+        width: calc(100vw - 20px);
+        height: min(380px, calc(100vh - 24px));
+        min-height: min(250px, calc(100vh - 24px));
+      }
+
+      .card { padding: 16px; border-radius: 15px; }
+      .card-header { margin-bottom: 11px; }
+      .options-grid { gap: 8px; }
+      .option { padding: 9px; font-size: 14px; }
+      .card.prev-1 { transform: translateY(-55px) scale(0.92) rotateX(8deg); }
+      .card.prev-2 { transform: translateY(-100px) scale(0.84) rotateX(15deg); }
+    }
+  </style>
+</head>
+<body>
+  <main class="carousel-container" id="carousel-container" hidden>
+    <div class="glow-background" aria-hidden="true"></div>
+    <div class="cards-wrapper" id="cards-wrapper" aria-live="polite"></div>
+    <div class="carousel-status" id="carousel-status" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const carousel = document.getElementById("carousel-container");
+    const cardsWrapper = document.getElementById("cards-wrapper");
+    const statusPanel = document.getElementById("carousel-status");
+    const cardRecords = new Map();
+    let serverTimeOffset = 0;
+    let latestState = null;
+    let sequenceState = null;
+    let sequenceStartedAt = null;
+    let manualHistory = [];
+    let lastFrameKey = "";
+
+    function questionIsValid(question) {
+      return question && typeof question.question === "string" && question.question.trim() &&
+        Array.isArray(question.answers) && (question.answers.length === 2 || question.answers.length === 4) &&
+        question.answers.every(function (answer) { return typeof answer === "string" && answer.trim(); }) &&
+        Number.isInteger(Number(question.correctIndex)) && Number(question.correctIndex) >= 0 &&
+        Number(question.correctIndex) < question.answers.length &&
+        typeof question.explanation === "string";
+    }
+
+    function clearCards() {
+      cardRecords.forEach(function (record) { record.element.remove(); });
+      cardRecords.clear();
+      lastFrameKey = "";
+    }
+
+    function showStatus(text, isError) {
+      carousel.hidden = false;
+      statusPanel.textContent = text;
+      statusPanel.classList.toggle("error", Boolean(isError));
+      statusPanel.hidden = false;
+      cardRecords.forEach(function (record) { record.element.className = "card hidden-card"; });
+      lastFrameKey = "status:" + text;
+    }
+
+    function showError(text, state, error) {
+      latestState = null;
+      sequenceState = null;
+      showStatus(text, true);
+      if (error) console.error(text + ":", error);
+      else if (state) console.error(text + ":", state);
+    }
+
+    function hideCarousel(clearHistory) {
+      carousel.hidden = true;
+      statusPanel.hidden = true;
+      if (clearHistory) {
+        latestState = null;
+        sequenceState = null;
+        sequenceStartedAt = null;
+        manualHistory = [];
+        clearCards();
+      }
+    }
+
+    function makeCardRecord() {
+      const card = document.createElement("article");
+      const header = document.createElement("div");
+      const badge = document.createElement("div");
+      const dot = document.createElement("span");
+      const count = document.createElement("div");
+      const title = document.createElement("h1");
+      const options = document.createElement("div");
+      const timer = document.createElement("div");
+      const timerValue = document.createElement("span");
+      const timerTrack = document.createElement("div");
+      const timerFill = document.createElement("div");
+      const explanation = document.createElement("p");
+
+      card.className = "card hidden-card";
+      header.className = "card-header";
+      badge.className = "live-badge";
+      dot.className = "live-dot";
+      dot.setAttribute("aria-hidden", "true");
+      badge.append(dot, document.createTextNode("LIVE TRIVIA"));
+      count.className = "question-count";
+      title.className = "question-title";
+      options.className = "options-grid";
+      options.setAttribute("aria-label", "Answer options");
+      timer.className = "timer";
+      timerValue.className = "timer-value";
+      timerValue.setAttribute("aria-live", "off");
+      timerTrack.className = "timer-track";
+      timerTrack.setAttribute("role", "progressbar");
+      timerTrack.setAttribute("aria-label", "Time remaining");
+      timerTrack.setAttribute("aria-valuemin", "0");
+      timerFill.className = "timer-fill";
+      explanation.className = "explanation";
+      header.append(badge, count);
+      timerTrack.appendChild(timerFill);
+      timer.append(timerValue, timerTrack);
+      card.append(header, title, options, timer, explanation);
+      cardsWrapper.appendChild(card);
+      return {
+        element: card,
+        count: count,
+        title: title,
+        options: options,
+        timer: timer,
+        timerValue: timerValue,
+        timerTrack: timerTrack,
+        timerFill: timerFill,
+        explanation: explanation
+      };
+    }
+
+    function renderCard(record, entry, active, status) {
+      record.count.textContent = "Q" + entry.questionNumber + "/" + entry.totalQuestions;
+      record.title.textContent = entry.question;
+      record.options.replaceChildren();
+      entry.answers.forEach(function (answer, index) {
+        const option = document.createElement("div");
+        const key = document.createElement("span");
+        const text = document.createElement("span");
+        option.className = "option";
+        if (entry.revealed && index === Number(entry.correctIndex)) option.classList.add("correct");
+        key.className = "option-key";
+        key.textContent = String.fromCharCode(65 + index);
+        text.textContent = answer;
+        option.append(key, text);
+        record.options.appendChild(option);
+      });
+      record.timer.hidden = !active;
+      record.explanation.hidden = !entry.revealed || !entry.explanation;
+      record.explanation.textContent = entry.explanation;
+      if (active && status === "revealed") {
+        record.timerValue.textContent = "ANSWER";
+        record.timerTrack.setAttribute("aria-valuenow", "0");
+        record.timerFill.style.transform = "scaleX(0)";
+      }
+    }
+
+    function ensureCard(key) {
+      if (!cardRecords.has(key)) cardRecords.set(key, makeCardRecord());
+      return cardRecords.get(key);
+    }
+
+    function updateTimer(record, endsAt, durationSeconds, status, now) {
+      if (!record || status === "revealed") return;
+      const remaining = Math.max(0, (endsAt - now) / 1000);
+      const progress = Math.max(0, Math.min(1, remaining / durationSeconds));
+      record.timerValue.textContent = String(Math.ceil(remaining)) + " SEC";
+      record.timerTrack.setAttribute("aria-valuemax", String(durationSeconds));
+      record.timerTrack.setAttribute("aria-valuenow", String(Math.ceil(remaining)));
+      record.timerFill.style.transform = "scaleX(" + progress + ")";
+    }
+
+    function renderEntries(entries, phase, force, now) {
+      if (!entries.length) {
+        showStatus("WAITING FOR QUIZ", false);
+        return;
+      }
+
+      const visibleEntries = entries.slice(-3);
+      const renderKey = visibleEntries.map(function (entry) { return entry.key; }).join("|") +
+        ":" + phase.status;
+      if (force || renderKey !== lastFrameKey) {
+        carousel.hidden = false;
+        statusPanel.hidden = true;
+        cardRecords.forEach(function (record) { record.element.className = "card hidden-card"; });
+
+        const visibleKeys = new Set();
+        visibleEntries.forEach(function (entry, index) {
+          visibleKeys.add(entry.key);
+          const record = ensureCard(entry.key);
+          renderCard(record, entry, index === visibleEntries.length - 1, index === visibleEntries.length - 1
+            ? phase.status
+            : entry.revealed ? "revealed" : "active");
+          const distance = visibleEntries.length - index - 1;
+          record.element.className = distance === 0 ? "card active"
+            : distance === 1 ? "card prev-1"
+              : "card prev-2";
+        });
+
+        cardRecords.forEach(function (record, key) {
+          if (!visibleKeys.has(key)) {
+            record.element.remove();
+            cardRecords.delete(key);
+          }
+        });
+        lastFrameKey = renderKey;
+      }
+
+      const activeEntry = visibleEntries[visibleEntries.length - 1];
+      updateTimer(cardRecords.get(activeEntry.key), phase.endsAt, phase.durationSeconds, phase.status, now);
+    }
+
+    function rememberManualQuestion(question, key, revealed) {
+      let entry = manualHistory.find(function (item) { return item.key === key; });
+      if (!entry) {
+        entry = { key: key };
+        manualHistory.push(entry);
+      }
+      entry.question = question.question;
+      entry.answers = question.answers;
+      entry.correctIndex = Number(question.correctIndex);
+      entry.explanation = question.explanation;
+      entry.questionNumber = Number(question.questionNumber) || 1;
+      entry.totalQuestions = Number(question.totalQuestions) || entry.questionNumber;
+      entry.startedAt = Number(question.startedAt);
+      entry.endsAt = Number(question.endsAt);
+      entry.durationSeconds = Number(question.durationSeconds);
+      entry.revealed = Boolean(entry.revealed || revealed);
+      return entry;
+    }
+
+    function renderSequence(state, now, force) {
+      const phase = QuizSequence.resolve(state, now);
+      if (!phase) {
+        showError("INVALID QUIZ DATA", state);
+        return;
+      }
+      if (phase.status === "intro") {
+        showStatus("GET READY · " + phase.countdown, false);
+        return;
+      }
+      if (phase.status === "complete") {
+        showStatus("QUIZ COMPLETE", false);
+        return;
+      }
+
+      if (state.mode === "manual") {
+        const key = String(phase.startedAt) + ":" + phase.questionNumber;
+        const entry = rememberManualQuestion(phase, key, phase.status === "revealed");
+        renderEntries(manualHistory, phase, force, now);
+        return;
+      }
+
+      const index = phase.questionNumber - state.firstNumber;
+      const entries = state.questions.slice(Math.max(0, index - 2), index + 1).map(function (question, offset) {
+        const questionIndex = Math.max(0, index - 2) + offset;
+        return {
+          key: String(state.startedAt) + ":" + questionIndex,
+          question: question.question,
+          answers: question.answers,
+          correctIndex: question.correctIndex,
+          explanation: question.explanation,
+          questionNumber: state.firstNumber + questionIndex,
+          totalQuestions: state.totalQuestions,
+          revealed: questionIndex < index || phase.status === "revealed"
+        };
+      });
+      renderEntries(entries, phase, force, now);
+    }
+
+    function renderDirectQuestion(state, now, force) {
+      const key = String(state.startedAt || state.updatedAt || state.endsAt) + ":" +
+        (Number(state.questionNumber) || 1);
+      const expired = state.status === "active" && now >= Number(state.endsAt);
+      const status = state.status === "revealed" || expired ? "revealed" : "active";
+      const entry = rememberManualQuestion(state, key, status === "revealed");
+      renderEntries(manualHistory, Object.assign({}, state, { status: status }), force, now);
+      if (status === "revealed") entry.revealed = true;
+    }
+
+    function renderRemoteState(state) {
+      if (!state || state.status === "idle") {
+        hideCarousel(true);
+        return;
+      }
+
+      if (state.status === "sequence") {
+        if (!QuizSequence.validate(state)) {
+          showError("INVALID QUIZ DATA", state);
+          return;
+        }
+        if (sequenceStartedAt !== state.startedAt) {
+          sequenceStartedAt = state.startedAt;
+          manualHistory = [];
+          clearCards();
+        }
+        sequenceState = state;
+        latestState = state;
+        renderFrame(true);
+        return;
+      }
+
+      if ((state.status !== "active" && state.status !== "revealed") || !questionIsValid(state) ||
+          !Number.isInteger(Number(state.durationSeconds)) || Number(state.durationSeconds) < 5 ||
+          Number(state.durationSeconds) > 120 || !Number.isFinite(Number(state.endsAt))) {
+        showError("INVALID QUIZ DATA", state);
+        return;
+      }
+
+      if (sequenceState && sequenceState.mode !== "manual") {
+        manualHistory = [];
+        clearCards();
+      }
+      sequenceState = null;
+      latestState = state;
+      renderFrame(true);
+    }
+
+    function renderFrame(force) {
+      if (!latestState) return;
+      const now = Date.now() + serverTimeOffset;
+      if (sequenceState) renderSequence(sequenceState, now, force);
+      else renderDirectQuestion(latestState, now, force);
+    }
+
+    function applyCarouselSettings(snapshot) {
+      const settings = snapshot.val() === null ? {} : snapshot.val();
+      if (!settings || typeof settings !== "object") {
+        console.error("Firebase returned invalid carousel settings:", settings);
+        return;
+      }
+      const offset = Object.prototype.hasOwnProperty.call(settings, "verticalOffset")
+        ? settings.verticalOffset
+        : 0;
+      if (!Number.isInteger(offset) || offset < -25 || offset > 25) {
+        console.error("Firebase returned an invalid carousel vertical offset:", offset);
+        return;
+      }
+      document.documentElement.style.setProperty("--overlay-offset-y", offset + "vh");
+    }
+
+    window.renderRemoteState = renderRemoteState;
+    window.applyCarouselSettings = applyCarouselSettings;
+
+    window.setInterval(function () { renderFrame(false); }, 100);
+
+    if (typeof firebase === "undefined") {
+      showStatus("FIREBASE UNAVAILABLE", true);
+    } else {
+      try {
+        firebase.initializeApp({
+          databaseURL: "https://sky-stations-default-rtdb.firebaseio.com/"
+        });
+        const database = firebase.database();
+        database.ref(".info/serverTimeOffset").on("value", function (snapshot) {
+          const value = snapshot.val();
+          if (typeof value === "number" && Number.isFinite(value)) serverTimeOffset = value;
+        }, function (error) {
+          console.error("Firebase server clock unavailable:", error);
+        });
+        database.ref("quizOverlayState").on("value", function (snapshot) {
+          renderRemoteState(snapshot.val());
+        }, function (error) {
+          showError("COULD NOT READ QUIZ DATA", null, error);
+        });
+        database.ref("quizOverlaySettings/mobile").on("value", applyCarouselSettings, function (error) {
+          console.error("Firebase carousel position listener failed:", error);
+        });
+      } catch (error) {
+        showError("COULD NOT CONNECT TO FIREBASE", null, error);
+      }
+    }
+  </script>
+</body>
+</html>

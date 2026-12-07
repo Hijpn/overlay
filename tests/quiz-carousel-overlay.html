@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Quiz carousel overlay tests</title>
+<pre id="result">Running...</pre>
+<iframe id="pc" title="PC carousel overlay" width="1280" height="720"></iframe>
+<iframe id="mobile" title="Mobile carousel overlay" width="390" height="844"></iframe>
+<script>
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function runTests() {
+    const frame = document.getElementById("pc");
+    const win = await new Promise(function (resolve, reject) {
+      frame.onload = function () { resolve(frame.contentWindow); };
+      frame.onerror = reject;
+      frame.src = "../quiz-overlay-carousel.html";
+    });
+    const mobileFrame = document.getElementById("mobile");
+    const mobileWin = await new Promise(function (resolve, reject) {
+      mobileFrame.onload = function () {
+        const innerFrame = mobileFrame.contentDocument.querySelector("iframe");
+        if (innerFrame.contentDocument.readyState === "complete") resolve(innerFrame.contentWindow);
+        else {
+          innerFrame.onload = function () { resolve(innerFrame.contentWindow); };
+          innerFrame.onerror = reject;
+        }
+      };
+      mobileFrame.onerror = reject;
+      mobileFrame.src = "../quiz-mobile-overlay-carousel.html";
+    });
+    if (win.firebase) {
+      ["quizOverlayState", "quizOverlaySettings/mobile", ".info/serverTimeOffset"].forEach(function (path) {
+        win.firebase.database().ref(path).off();
+      });
+    }
+    if (mobileWin.firebase) {
+      ["quizOverlayState", "quizOverlaySettings/mobile", ".info/serverTimeOffset"].forEach(function (path) {
+        mobileWin.firebase.database().ref(path).off();
+      });
+    }
+
+    const now = Date.now() + win.eval("serverTimeOffset");
+    const sequence = {
+      status: "sequence",
+      mode: "automatic",
+      startedAt: now - 11000,
+      durationSeconds: 5,
+      answerSeconds: 2,
+      firstNumber: 1,
+      totalQuestions: 2,
+      questions: [
+        { question: "Two choices?", answers: ["Yes", "No"], correctIndex: 0, explanation: "The answer is yes." },
+        { question: "Four choices?", answers: ["A", "B", "C", "D"], correctIndex: 2, explanation: "C is correct." }
+      ]
+    };
+
+    try {
+      win.renderRemoteState(sequence);
+      assert(!win.document.getElementById("carousel-container").hidden, "Carousel should appear for an active sequence.");
+      assert(win.document.querySelector(".card.prev-1 .question-title").textContent === "Two choices?", "Previous question should appear behind the active card.");
+      assert(win.document.querySelectorAll(".card.active .option").length === 4, "Active four-choice question should render all options.");
+
+      sequence.startedAt = now - 4000;
+      win.renderRemoteState(sequence);
+      assert(win.document.querySelector(".card.active .question-title").textContent === "Two choices?", "Sequence should advance to its first question.");
+      assert(win.document.querySelectorAll(".card.active .option").length === 2, "Two-choice question should render two options.");
+
+      sequence.startedAt = now - 9000;
+      win.renderRemoteState(sequence);
+      assert(win.document.querySelector(".card.active .option.correct"), "Correct option should highlight when revealed.");
+      assert(win.document.querySelector(".card.active .explanation").textContent === "The answer is yes.", "Explanation should show when revealed.");
+
+      win.applyCarouselSettings({ val: function () { return { verticalOffset: 6 }; } });
+      assert(win.getComputedStyle(win.document.documentElement).getPropertyValue("--overlay-offset-y").trim() === "6vh",
+        "Carousel should respond to the shared vertical position setting.");
+
+      const manualState = {
+        status: "active", question: "Manual question one", answers: ["True", "False"],
+        correctIndex: 1, explanation: "False is correct.", questionNumber: 1, totalQuestions: 2,
+        durationSeconds: 10, startedAt: now, endsAt: now + 10000
+      };
+      win.renderRemoteState(manualState);
+      win.renderRemoteState(Object.assign({}, manualState, { status: "revealed" }));
+      win.renderRemoteState(Object.assign({}, manualState, {
+        status: "active", question: "Manual question two", questionNumber: 2,
+        startedAt: now + 1, endsAt: now + 10001
+      }));
+      assert(win.document.querySelector(".card.prev-1 .question-title").textContent === "Manual question one",
+        "Manual questions should retain recent history in the carousel.");
+
+      win.renderRemoteState({ status: "idle" });
+      assert(win.document.getElementById("carousel-container").hidden, "Idle state should hide the carousel.");
+
+      const mobileNow = Date.now() + mobileWin.eval("serverTimeOffset");
+      mobileWin.renderRemoteState({
+        status: "active", question: "Mobile question", answers: ["Yes", "No"],
+        correctIndex: 0, explanation: "Yes is correct.", questionNumber: 1, totalQuestions: 1,
+        durationSeconds: 10, startedAt: mobileNow, endsAt: mobileNow + 10000
+      });
+      const mobileCard = mobileWin.document.querySelector(".card.active");
+      const mobileOptions = mobileCard.querySelector(".options-grid");
+      assert(mobileWin.document.documentElement.classList.contains("mobile-carousel-layout"),
+        "Mobile route should select the mobile layout.");
+      assert(mobileWin.getComputedStyle(mobileOptions).gridTemplateColumns.split(" ").length === 1,
+        "Mobile answers should use a single column.");
+      const mobileBounds = mobileCard.getBoundingClientRect();
+      assert(mobileBounds.left >= 0 && mobileBounds.right <= mobileWin.innerWidth &&
+        mobileBounds.top >= 0 && mobileBounds.bottom <= mobileWin.innerHeight,
+      "Mobile carousel card should fit in the viewport.");
+      document.getElementById("result").textContent = "All quiz carousel overlay tests passed.";
+    } catch (error) {
+      document.getElementById("result").textContent = "FAILED: " + error.message;
+      throw error;
+    }
+  }
+
+  runTests().catch(function (error) {
+    document.getElementById("result").textContent = "FAILED: " + error.message;
+    throw error;
+  });
+</script>
