@@ -5,9 +5,9 @@ const QuizSequence = (function () {
 
   function isQuestion(question) {
     return question && typeof question.question === "string" && question.question.trim().length > 0 &&
-      Array.isArray(question.answers) && question.answers.length === 4 &&
+      Array.isArray(question.answers) && (question.answers.length === 2 || question.answers.length === 4) &&
       question.answers.every(function (answer) { return typeof answer === "string" && answer.trim().length > 0; }) &&
-      Number.isInteger(question.correctIndex) && question.correctIndex >= 0 && question.correctIndex < 4 &&
+      Number.isInteger(question.correctIndex) && question.correctIndex >= 0 && question.correctIndex < question.answers.length &&
       typeof question.explanation === "string";
   }
 

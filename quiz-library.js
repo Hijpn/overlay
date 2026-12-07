@@ -46,10 +46,14 @@ function parseQuizCsv(text) {
   });
   if (!nonEmptyRows.length) throw new Error("The CSV is empty.");
   const headers = nonEmptyRows[0].cells.map(function (header) { return header.trim().toLowerCase(); });
-  const required = ["question", "answer1", "answer2", "answer3", "answer4", "correct"];
+  const required = ["question", "answer1", "answer2", "correct"];
+  const optional = ["answer3", "answer4", "explanation", "number"];
+  const hasAnswer3 = headers.includes("answer3");
+  const hasAnswer4 = headers.includes("answer4");
   if (new Set(headers).size !== headers.length || required.some(function (header) { return !headers.includes(header); }) ||
-      headers.some(function (header) { return !required.includes(header) && header !== "explanation" && header !== "number"; })) {
-    throw new Error("CSV headers must be question, answer1, answer2, answer3, answer4, correct, and optionally number and explanation.");
+      headers.some(function (header) { return !required.includes(header) && !optional.includes(header); }) ||
+      hasAnswer3 !== hasAnswer4) {
+    throw new Error("CSV headers must include question, answer1, answer2, and correct; answer3 and answer4 must both be included or omitted. Explanation and number are optional.");
   }
   if (nonEmptyRows.length === 1) throw new Error("The CSV has no questions.");
   const numbered = headers.includes("number");
@@ -61,14 +65,16 @@ function parseQuizCsv(text) {
       return position < 0 ? "" : cells[position].trim();
     };
     const correct = get("correct");
+    const answers = [get("answer1"), get("answer2")];
+    if (hasAnswer3) answers.push(get("answer3"), get("answer4"));
     const item = {
       question: get("question"),
-      answers: [get("answer1"), get("answer2"), get("answer3"), get("answer4")],
+      answers: answers,
       correctIndex: /^[1-4]$/.test(correct) ? Number(correct) - 1 :
         (/^[a-d]$/i.test(correct) ? correct.toUpperCase().charCodeAt(0) - 65 : -1),
       explanation: get("explanation")
     };
-    if (!isValidQuizQuestion(item)) throw new Error("Invalid question in CSV row " + row.number + ". Check text lengths, answers and correct (A–D or 1–4).");
+    if (!isValidQuizQuestion(item)) throw new Error("Invalid question in CSV row " + row.number + ". Use two or four complete answers and a valid correct answer.");
     const number = get("number");
     if (numbered && (!/^[1-9]\d*$/.test(number) || Number(number) > 999)) {
       throw new Error("Invalid question number in CSV row " + row.number + ". Use numbers from 1 to 999.");
@@ -86,9 +92,10 @@ function parseQuizCsv(text) {
 
 function isValidQuizQuestion(item) {
   return item && typeof item.question === "string" && item.question.trim().length > 0 &&
-    item.question.length <= 240 && Array.isArray(item.answers) && item.answers.length === 4 &&
+    item.question.length <= 240 && Array.isArray(item.answers) &&
+    (item.answers.length === 2 || item.answers.length === 4) &&
     item.answers.every(function (answer) { return typeof answer === "string" && answer.trim().length > 0 && answer.length <= 100; }) &&
-    Number.isInteger(item.correctIndex) && item.correctIndex >= 0 && item.correctIndex < 4 &&
+    Number.isInteger(item.correctIndex) && item.correctIndex >= 0 && item.correctIndex < item.answers.length &&
     typeof item.explanation === "string" && item.explanation.length <= 240;
 }
 
@@ -165,6 +172,7 @@ function createQuizLibrary() {
     if (!item) return;
     select.value = key;
     document.getElementById("question").value = item.question;
+    [0, 1, 2, 3].forEach(function (index) { document.getElementById("answer-" + index).value = ""; });
     item.answers.forEach(function (answer, index) { document.getElementById("answer-" + index).value = answer; });
     document.getElementById("correct-answer").value = String(item.correctIndex);
     document.getElementById("explanation").value = item.explanation;
@@ -275,14 +283,17 @@ function createQuizLibrary() {
     clearForm();
   });
   save.addEventListener("click", async function () {
+    const answerValues = [0, 1, 2, 3].map(function (index) {
+      return document.getElementById("answer-" + index).value.trim();
+    });
     const item = {
       question: document.getElementById("question").value.trim(),
-      answers: [0, 1, 2, 3].map(function (index) { return document.getElementById("answer-" + index).value.trim(); }),
+      answers: answerValues[2] === "" && answerValues[3] === "" ? answerValues.slice(0, 2) : answerValues,
       correctIndex: Number(document.getElementById("correct-answer").value),
       explanation: document.getElementById("explanation").value.trim()
     };
     if (!isValidQuizQuestion(item)) {
-      message("Enter a question, four answers, and a valid correct answer before saving.", "error");
+      message("Enter a question, either two or four complete answers, and a valid correct answer before saving.", "error");
       return;
     }
     if (!connected || !ready || !selectionReady || busy) return;

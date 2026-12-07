@@ -999,7 +999,7 @@
       if ((state.status !== "active" && state.status !== "revealed") ||
           typeof state.question !== "string" ||
           !Array.isArray(state.answers) ||
-          state.answers.length !== 4 ||
+          (state.answers.length !== 2 && state.answers.length !== 4) ||
           !state.answers.every(function (answer) { return typeof answer === "string"; }) ||
           !Number.isInteger(Number(state.correctIndex)) ||
           Number(state.correctIndex) < 0 ||

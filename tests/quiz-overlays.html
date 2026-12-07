@@ -31,7 +31,8 @@
       loadOverlay("pc", "../quiz-overlay.html"),
       loadOverlay("mobile", "../quiz-mobile-overlay.html")
     ]);
-    overlays.forEach(function (win, index) {
+    for (let index = 0; index < overlays.length; index += 1) {
+      const win = overlays[index];
       const card = win.document.getElementById(index === 0 ? "quiz-ticket" : "quiz-card");
       const intro = win.document.getElementById("quiz-intro");
       const now = Date.now() + win.eval("serverTimeOffset");
@@ -61,14 +62,29 @@
           intro.scrollHeight <= intro.clientHeight,
         "Mobile opening must fit vertically, with the countdown inside the radar.");
       }
-      sequence.startedAt = now - 4000;
       if (index === 1) {
         win.applyRemoteMobileSettings({ val: function () {
           return { questionSize: 43, answerSize: 35, spacing: 43, verticalOffset: -6 };
         } });
       }
-      win.renderRemoteState(sequence);
-      assert(!card.hidden && intro.hidden, "Question must appear after the opening.");
+      const state = {
+        status: "active",
+        question: sequence.questions[0].question,
+        answers: ["True", "False"],
+        correctIndex: 0,
+        explanation: sequence.questions[0].explanation,
+        durationSeconds: 5,
+        endsAt: Date.now() + win.eval("serverTimeOffset") + 5000,
+        questionNumber: 1,
+        totalQuestions: 1
+      };
+      win.renderRemoteState(state);
+      assert(!card.hidden && win.document.getElementById("answers").children.length === 2,
+        "Two-answer questions must render on both overlays.");
+      state.answers = sequence.questions[0].answers;
+      win.renderRemoteState(state);
+      assert(!card.hidden && intro.hidden && win.document.getElementById("answers").children.length === 4,
+        "Four-answer questions must remain supported.");
       if (index === 1) {
         win.positionQuizCard();
         const bounds = card.getBoundingClientRect();
@@ -77,8 +93,8 @@
           bounds.top >= 0 && bounds.bottom <= win.innerHeight && answer.bottom <= bounds.bottom,
         "Mobile quiz must fit entirely inside the viewport.");
       }
-      sequence.startedAt = now - 9000;
-      win.renderRemoteState(sequence);
+      state.status = "revealed";
+      win.renderRemoteState(state);
       assert(!card.hidden, "Answer must remain visible during the answer period.");
       if (index === 1) {
         win.positionQuizCard();
@@ -87,12 +103,11 @@
         assert(bounds.bottom <= win.innerHeight && explanation.bottom <= bounds.bottom,
           "Mobile explanation must fit inside the viewport.");
       }
-      sequence.startedAt = now - 11000;
-      win.renderRemoteState(sequence);
+      win.renderRemoteState({ status: "complete" });
       assert(card.hidden && intro.hidden, "Completed overlay must be hidden.");
       win.renderRemoteState({ status: "idle" });
       assert(card.hidden && intro.hidden, "Cleared overlay must be hidden.");
-    });
+    }
     document.getElementById("result").textContent = "All quiz overlay tests passed.";
   }
   runTests().catch(function (error) {

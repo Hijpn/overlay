@@ -24,7 +24,17 @@
         listener = callback;
         callback({ val: function () { return Object.keys(data).length ? data : null; } });
       },
-      push: function () { return { key: "key" + (++id) }; },
+      push: function () {
+        const key = "key" + (++id);
+        return {
+          key: key,
+          set: function (item) {
+            data[key] = item;
+            listener({ val: function () { return data; } });
+            return Promise.resolve();
+          }
+        };
+      },
       set: function (replacement) {
         if (rejectReplacement) return Promise.reject(new Error("Permission denied"));
         Object.keys(data).forEach(function (key) { delete data[key]; });
@@ -94,11 +104,28 @@
     select.value = Object.keys(data)[1];
     select.dispatchEvent(new Event("change"));
     assert(document.getElementById("question").value === "New second" && document.getElementById("question-number").value === "2", "Numbered import did not retain the order");
+    upload("question,answer1,answer2,correct\nTwo options,Yes,No,2");
+    await new Promise(function (resolve) { setTimeout(resolve, 50); });
+    const importedKey = Object.keys(data)[0];
+    assert(Object.keys(data).length === 1 && data[importedKey].answers.length === 2, "Two-answer CSV question was not imported");
+    assert(document.getElementById("answer-2").value === "" && document.getElementById("answer-3").value === "", "Loading two answers retained stale extra options");
+    upload(header + "Four options,A,B,C,D,3");
+    await new Promise(function (resolve) { setTimeout(resolve, 50); });
+    assert(Object.keys(data).length === 1 && data[Object.keys(data)[0]].answers.length === 4, "Four-answer CSV question was not imported after two-answer question");
+    document.getElementById("new-question").click();
+    document.getElementById("question").value = "Manually saved";
+    document.getElementById("answer-0").value = "Yes";
+    document.getElementById("answer-1").value = "No";
+    document.getElementById("correct-answer").value = "1";
+    document.getElementById("save-question").click();
+    await new Promise(function (resolve) { setTimeout(resolve, 50); });
+    const savedKey = document.getElementById("saved-question").value;
+    assert(data[savedKey] && data[savedKey].answers.length === 2, "Two-answer manual question was not saved");
     document.getElementById("new-question").click();
     const reopenedLibrary = createQuizLibrary();
     reopenedLibrary.connect(ref, selectionRef);
     reopenedLibrary.setConnected(true);
-    assert(document.getElementById("question").value === "New second", "Synced question was not loaded on reconnect");
+    assert(document.getElementById("question").value === "Manually saved", "Synced question was not loaded on reconnect");
     document.getElementById("result").textContent = "All quiz import tests passed.";
   }
   runTests().catch(function (error) {

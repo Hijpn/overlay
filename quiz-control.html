@@ -404,7 +404,7 @@
               <span class="action-button">Choose and import CSV</span>
             </label>
             <p class="feedback">Saved-question selection syncs with mobile control. Google Sheets: File → Download → CSV. Import replaces all saved questions, including manual ones, and loads the first imported question.</p>
-            <p class="feedback">Columns: question, answer1, answer2, answer3, answer4, correct (A–D or 1–4), explanation (optional), number (optional; consecutive from 1, sets the order).</p>
+            <p class="feedback">Columns: question, answer1, answer2, correct; answer3 and answer4 are optional as a pair. Explanation and number (consecutive from 1, sets the order) are optional.</p>
           </div>
           <label class="full-width" for="question">Question text
             <textarea id="question" maxlength="240" required placeholder="Type your question"></textarea>
@@ -420,6 +420,7 @@
 
       <section class="card">
         <h2 class="section-heading"><span class="step">02</span>Answer options</h2>
+        <p class="feedback">Use options A and B for two answers. For four answers, fill both C and D.</p>
         <div class="answers-grid">
           <label for="answer-0">Option A
             <input id="answer-0" type="text" maxlength="100" required>
@@ -428,10 +429,10 @@
             <input id="answer-1" type="text" maxlength="100" required>
           </label>
           <label for="answer-2">Option C
-            <input id="answer-2" type="text" maxlength="100" required>
+            <input id="answer-2" type="text" maxlength="100">
           </label>
           <label for="answer-3">Option D
-            <input id="answer-3" type="text" maxlength="100" required>
+            <input id="answer-3" type="text" maxlength="100">
           </label>
           <label class="full-width" for="correct-answer">Correct answer
             <select id="correct-answer">
@@ -903,15 +904,19 @@
       const answers = [0, 1, 2, 3].map(function (index) {
         return document.getElementById("answer-" + index).value.trim();
       });
+      const hasOptionC = answers[2] !== "";
+      const hasOptionD = answers[3] !== "";
       const questionNumber = Number(document.getElementById("question-number").value);
       const totalQuestions = Number(document.getElementById("total-questions").value);
       const durationSeconds = Number(durationSlider.value);
       const correctIndex = Number(document.getElementById("correct-answer").value);
 
-      if (!question || answers.some(function (answer) { return !answer; })) {
-        setFeedback("Enter a question and all four answer options.", "error");
+      if (!question || !answers[0] || !answers[1] || hasOptionC !== hasOptionD ||
+          (correctIndex >= 2 && !hasOptionC)) {
+        setFeedback("Enter a question, either two or four complete answer options, and choose a correct answer.", "error");
         return;
       }
+      const selectedAnswers = hasOptionC ? answers : answers.slice(0, 2);
       if (!Number.isInteger(questionNumber) || questionNumber < 1 ||
           !Number.isInteger(totalQuestions) || totalQuestions < questionNumber) {
         setFeedback("Question numbers must be positive, and total questions cannot be less than the current question.", "error");
@@ -921,7 +926,7 @@
       const startedAt = serverNow();
       const questionData = {
         question: question,
-        answers: answers,
+        answers: selectedAnswers,
         correctIndex: correctIndex,
         explanation: document.getElementById("explanation").value.trim()
       };
