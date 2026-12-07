@@ -58,7 +58,7 @@
       if (!condition) throw new Error(message);
     }
     const header = "question,answer1,answer2,answer3,answer4,correct\n";
-    upload(header + "First,a,b,c,d,2\nSecond,e,f,g,h,4");
+    upload(header + "First,a,b,c,d,B\nSecond,e,f,g,h,d");
     await new Promise(function (resolve) { setTimeout(resolve, 50); });
     assert(document.getElementById("question").value === "First", "First imported question was not loaded");
     assert(document.getElementById("correct-answer").value === "1", "Correct answer was not loaded");
@@ -67,6 +67,7 @@
     document.getElementById("saved-question").value = "key2";
     document.getElementById("saved-question").dispatchEvent(new Event("change"));
     assert(document.getElementById("question").value === "Second", "Second question was not loaded");
+    assert(document.getElementById("correct-answer").value === "3", "Lowercase correct answer was not loaded");
     window.confirm = function () { return false; };
     upload(header + "Cancelled,a,b,c,d,1");
     await new Promise(function (resolve) { setTimeout(resolve, 50); });

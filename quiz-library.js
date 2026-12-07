@@ -64,10 +64,11 @@ function parseQuizCsv(text) {
     const item = {
       question: get("question"),
       answers: [get("answer1"), get("answer2"), get("answer3"), get("answer4")],
-      correctIndex: /^[1-4]$/.test(correct) ? Number(correct) - 1 : -1,
+      correctIndex: /^[1-4]$/.test(correct) ? Number(correct) - 1 :
+        (/^[a-d]$/i.test(correct) ? correct.toUpperCase().charCodeAt(0) - 65 : -1),
       explanation: get("explanation")
     };
-    if (!isValidQuizQuestion(item)) throw new Error("Invalid question in CSV row " + row.number + ". Check text lengths, answers and correct (1–4).");
+    if (!isValidQuizQuestion(item)) throw new Error("Invalid question in CSV row " + row.number + ". Check text lengths, answers and correct (A–D or 1–4).");
     const number = get("number");
     if (numbered && (!/^[1-9]\d*$/.test(number) || Number(number) > 999)) {
       throw new Error("Invalid question number in CSV row " + row.number + ". Use numbers from 1 to 999.");
