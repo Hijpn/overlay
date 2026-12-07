@@ -65,6 +65,10 @@
       win.renderRemoteState(sequence);
       assert(win.document.querySelector(".card.active .question-title").textContent === "Two choices?", "Sequence should advance to its first question.");
       assert(win.document.querySelectorAll(".card.active .option").length === 2, "Two-choice question should render two options.");
+      const pcBounds = win.document.querySelector(".card.active").getBoundingClientRect();
+      assert(pcBounds.height >= win.innerHeight * 0.82 &&
+        pcBounds.top >= 0 && pcBounds.bottom <= win.innerHeight,
+      "PC carousel card should be taller than the mobile layout and remain in the viewport.");
 
       sequence.startedAt = now - 9000;
       win.renderRemoteState(sequence);

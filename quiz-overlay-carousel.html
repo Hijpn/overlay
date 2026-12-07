@@ -44,7 +44,7 @@
       position: absolute;
       bottom: 20px;
       width: min(900px, calc(100vw - 32px));
-      height: min(400px, calc(100vh - 40px));
+      height: min(84vh, calc(100vh - 40px));
       min-height: min(270px, calc(100vh - 40px));
       perspective: 1200px;
       transform: translateY(var(--overlay-offset-y));
@@ -94,6 +94,7 @@
 
     .card.active {
       z-index: 30;
+      height: 100%;
       border-color: var(--green);
       box-shadow: 0 10px 40px rgba(57, 255, 20, 0.2), inset 0 0 20px rgba(57, 255, 20, 0.05);
       opacity: 1;
@@ -283,7 +284,6 @@
       border-radius: 15px;
     }
 
-    .mobile-carousel-layout .card.active { height: 100%; }
     .mobile-carousel-layout .question-title { margin-bottom: 12px; font-size: clamp(18px, 5vw, 24px); }
     .mobile-carousel-layout .options-grid { grid-template-columns: 1fr; gap: 7px; }
     .mobile-carousel-layout .option { padding: 9px 11px; font-size: 14px; }
