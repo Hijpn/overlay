@@ -106,7 +106,7 @@
         "Mobile answers should use a single column.");
       const mobileBounds = mobileCard.getBoundingClientRect();
       assert(mobileBounds.left >= 0 && mobileBounds.right <= mobileWin.innerWidth &&
-        mobileBounds.top >= 0 && mobileBounds.bottom <= mobileWin.innerHeight,
+        mobileBounds.top >= 0 && mobileBounds.bottom <= mobileWin.innerHeight - 50,
       "Mobile carousel card should fit in the viewport.");
       document.getElementById("result").textContent = "All quiz carousel overlay tests passed.";
     } catch (error) {
