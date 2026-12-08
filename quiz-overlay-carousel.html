@@ -276,6 +276,10 @@
 
     .carousel-status.error { border-color: rgba(255, 130, 120, 0.7); color: #ffaaa3; }
 
+    .mobile-carousel-layout {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
     .mobile-carousel-layout body { align-items: center; }
 
     .mobile-carousel-layout .carousel-container {
@@ -296,6 +300,7 @@
       left: 0;
       width: 100%;
       height: 50vw;
+      z-index: 0;
       filter: blur(20vw);
     }
 
@@ -384,6 +389,7 @@
       font: bold 2.75vw monospace;
       text-align: center;
       white-space: nowrap;
+      transition: all 0.3s;
     }
 
     .mobile-carousel-layout .timer-pill.danger {
@@ -416,6 +422,7 @@
       grid-area: question;
       margin: 0 0 3.75vw;
       font-size: 4.5vw;
+      font-weight: bold;
       line-height: 1.3;
       text-align: center;
     }
@@ -427,6 +434,7 @@
     }
 
     .mobile-carousel-layout .option {
+      gap: 0;
       padding: 2.5vw 3vw;
       border: 0.25vw solid rgba(255, 255, 255, 0.1);
       border-radius: 2vw;
@@ -434,12 +442,17 @@
       text-align: left;
     }
 
+    .mobile-carousel-layout .option-key::before { content: "["; }
+    .mobile-carousel-layout .option-key::after { content: "]"; margin-right: 0.25em; }
+
     .mobile-carousel-layout .option.correct {
       border-color: var(--green);
       color: var(--green);
       background: rgba(57, 255, 20, 0.1);
       box-shadow: inset 0 0 2.5vw rgba(57, 255, 20, 0.1);
     }
+
+    .mobile-carousel-layout .option.correct .option-key { color: var(--green); }
 
     .mobile-carousel-layout .explanation {
       grid-area: explanation;
@@ -632,9 +645,18 @@
         option.append(key, text);
         record.options.appendChild(option);
       });
-      record.timer.hidden = !active;
+      const mobileLayout = document.documentElement.classList.contains("mobile-carousel-layout");
+      record.timer.hidden = !active && !mobileLayout;
       record.explanation.hidden = !entry.revealed || !entry.explanation;
       record.explanationText.textContent = entry.explanation;
+      if (!active && mobileLayout) {
+        const duration = Number(entry.durationSeconds);
+        const remaining = entry.revealed ? 0 : duration;
+        record.timerPill.textContent = "⏱ " + remaining + "s";
+        record.timerTrack.setAttribute("aria-valuemax", String(duration));
+        record.timerTrack.setAttribute("aria-valuenow", String(remaining));
+        record.timerFill.style.transform = "scaleX(" + (entry.revealed ? 0 : 1) + ")";
+      }
       if (active && status === "revealed") {
         record.timerValue.textContent = "ANSWER";
         record.timerPill.textContent = "ANSWER";
@@ -671,7 +693,7 @@
         ? entries.findIndex(function (entry) { return entry.key === activeKey; })
         : entries.length - 1;
       const mobileLayout = document.documentElement.classList.contains("mobile-carousel-layout");
-      const visibleStart = mobileLayout ? Math.max(0, activeIndex - 2) : Math.max(0, entries.length - 3);
+      const visibleStart = mobileLayout ? Math.max(0, activeIndex - 1) : Math.max(0, entries.length - 3);
       const visibleEnd = mobileLayout ? Math.min(entries.length, activeIndex + 2) : entries.length;
       const visibleEntries = entries.slice(visibleStart, visibleEnd);
       const activeVisibleIndex = activeIndex - visibleStart;
@@ -753,7 +775,7 @@
       }
 
       const index = phase.questionNumber - state.firstNumber;
-      const startIndex = Math.max(0, index - 2);
+      const startIndex = Math.max(0, index - (document.documentElement.classList.contains("mobile-carousel-layout") ? 1 : 2));
       const endIndex = document.documentElement.classList.contains("mobile-carousel-layout")
         ? Math.min(state.questions.length, index + 2)
         : index + 1;

@@ -112,6 +112,9 @@
       const mobileTimerPill = mobileCard.querySelector(".timer-pill");
       assert(mobileWin.getComputedStyle(mobileTimerPill).display !== "none",
         "Mobile layout should show the timer in the card header.");
+      const mobileOptionKey = mobileCard.querySelector(".option-key");
+      assert(mobileWin.getComputedStyle(mobileOptionKey, "::before").content.replace(/"/g, "") === "[",
+        "Mobile answers should use the bracketed labels from the supplied design.");
       assert(mobileTimer.getBoundingClientRect().bottom <= mobileCard.querySelector(".question-title").getBoundingClientRect().top,
         "Mobile progress bar should appear above the question.");
       const mobileBounds = mobileCard.getBoundingClientRect();
@@ -148,6 +151,9 @@
       assert(mobileWin.document.querySelectorAll(".card.next-1 .option").length === 4 &&
         !mobileWin.document.querySelector(".card.next-1 .option.correct"),
       "The next question should preview its answers without revealing the correct answer.");
+      assert(!mobileWin.document.querySelector(".card.next-1 .timer").hidden &&
+        !mobileWin.document.querySelector(".card.prev-2"),
+      "Mobile side cards should retain their progress bars without adding an extra previous card.");
       const mobileActiveBounds = mobileWin.document.querySelector(".card.active").getBoundingClientRect();
       const mobileNextBounds = mobileWin.document.querySelector(".card.next-1").getBoundingClientRect();
       assert(mobileNextBounds.left > mobileActiveBounds.left &&
