@@ -19,6 +19,10 @@
       font-family: "Segoe UI", Tahoma, Arial, sans-serif;
       --green: #39ff14;
       --overlay-offset-y: 0vh;
+      --mobile-accent: #39ff14;
+      --mobile-accent-end: #00ffaa;
+      --mobile-accent-rgb: 57, 255, 20;
+      --mobile-card-background-rgb: 15, 15, 15;
     }
 
     * { box-sizing: border-box; }
@@ -300,6 +304,7 @@
       left: 0;
       width: 100%;
       height: 50vw;
+      background: var(--mobile-accent);
       z-index: 0;
       filter: blur(20vw);
     }
@@ -324,16 +329,16 @@
       padding: 5vw;
       border: 0.25vw solid rgba(255, 255, 255, 0.1);
       border-radius: 5vw;
-      background: rgba(15, 15, 15, 0.85);
+      background: rgba(var(--mobile-card-background-rgb), 0.85);
       transform: translate(-50%, -50%) scale(0.8);
       transform-origin: center center;
     }
 
     .mobile-carousel-layout .card.active {
       height: auto;
-      border-color: var(--green);
-      box-shadow: 0 2.5vw 10vw rgba(57, 255, 20, 0.2),
-        inset 0 0 5vw rgba(57, 255, 20, 0.05);
+      border-color: var(--mobile-accent);
+      box-shadow: 0 2.5vw 10vw rgba(var(--mobile-accent-rgb), 0.2),
+        inset 0 0 5vw rgba(var(--mobile-accent-rgb), 0.05);
       transform: translate(-50%, -50%) scale(1) rotateY(0deg);
     }
 
@@ -364,7 +369,7 @@
 
     .mobile-carousel-layout .card-header {
       grid-area: header;
-      justify-content: flex-end;
+      justify-content: space-between;
       gap: 2.5vw;
       margin-bottom: 3vw;
       padding-bottom: 2.5vw;
@@ -382,10 +387,10 @@
       display: block;
       min-width: 12vw;
       padding: 0.5vw 2vw;
-      border: 0.25vw solid rgba(57, 255, 20, 0.35);
+      border: 0.25vw solid rgba(var(--mobile-accent-rgb), 0.35);
       border-radius: 999px;
-      background: rgba(57, 255, 20, 0.1);
-      color: var(--green);
+      background: rgba(var(--mobile-accent-rgb), 0.1);
+      color: var(--mobile-accent);
       font: bold 2.75vw monospace;
       text-align: center;
       white-space: nowrap;
@@ -414,8 +419,8 @@
 
     .mobile-carousel-layout .timer-fill {
       border-radius: inherit;
-      background: linear-gradient(90deg, #39ff14, #00ffaa);
-      box-shadow: 0 0 2vw rgba(57, 255, 20, 0.6);
+      background: linear-gradient(90deg, var(--mobile-accent), var(--mobile-accent-end));
+      box-shadow: 0 0 2vw rgba(var(--mobile-accent-rgb), 0.6);
     }
 
     .mobile-carousel-layout .question-title {
@@ -446,21 +451,21 @@
     .mobile-carousel-layout .option-key::after { content: "]"; margin-right: 0.25em; }
 
     .mobile-carousel-layout .option.correct {
-      border-color: var(--green);
-      color: var(--green);
-      background: rgba(57, 255, 20, 0.1);
-      box-shadow: inset 0 0 2.5vw rgba(57, 255, 20, 0.1);
+      border-color: var(--mobile-accent);
+      color: var(--mobile-accent);
+      background: rgba(var(--mobile-accent-rgb), 0.1);
+      box-shadow: inset 0 0 2.5vw rgba(var(--mobile-accent-rgb), 0.1);
     }
 
-    .mobile-carousel-layout .option.correct .option-key { color: var(--green); }
+    .mobile-carousel-layout .option.correct .option-key { color: var(--mobile-accent); }
 
     .mobile-carousel-layout .explanation {
       grid-area: explanation;
       margin: 3.5vw 0 0;
       padding: 2.5vw 3vw;
-      border-left: 0.75vw solid var(--green);
+      border-left: 0.75vw solid var(--mobile-accent);
       border-radius: 2vw;
-      background: rgba(57, 255, 20, 0.06);
+      background: rgba(var(--mobile-accent-rgb), 0.06);
       color: #b8e8b0;
       font-size: 3vw;
     }
@@ -468,7 +473,7 @@
     .mobile-carousel-layout .explanation-label {
       display: block;
       margin-bottom: 1vw;
-      color: var(--green);
+      color: var(--mobile-accent);
       font-size: 2.5vw;
       font-weight: bold;
       letter-spacing: 1px;
@@ -480,6 +485,11 @@
     .mobile-carousel-layout .card.active .explanation {
       opacity: 1;
       transform: translateY(0);
+    }
+
+    .mobile-carousel-layout .carousel-status:not(.error) {
+      border-color: rgba(var(--mobile-accent-rgb), 0.5);
+      color: var(--mobile-accent);
     }
 
     @media (max-width: 600px) {
@@ -851,6 +861,17 @@
       else renderDirectQuestion(latestState, now, force);
     }
 
+    function hexColorRgb(color) {
+      const value = parseInt(color.slice(1), 16);
+      return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    }
+
+    function lightenHexColor(rgb) {
+      return "#" + rgb.map(function (channel) {
+        return Math.round(channel + (255 - channel) * 0.35).toString(16).padStart(2, "0");
+      }).join("");
+    }
+
     function applyCarouselSettings(snapshot) {
       const settings = snapshot.val() === null ? {} : snapshot.val();
       if (!settings || typeof settings !== "object") {
@@ -860,11 +881,33 @@
       const offset = Object.prototype.hasOwnProperty.call(settings, "verticalOffset")
         ? settings.verticalOffset
         : 0;
+      const cardBackgroundColor = Object.prototype.hasOwnProperty.call(settings, "cardBackgroundColor")
+        ? settings.cardBackgroundColor
+        : "#0F0F0F";
+      const accentColor = Object.prototype.hasOwnProperty.call(settings, "accentColor")
+        ? settings.accentColor
+        : "#39FF14";
       if (!Number.isInteger(offset) || offset < -25 || offset > 25) {
         console.error("Firebase returned an invalid carousel vertical offset:", offset);
         return;
       }
+      if (typeof cardBackgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(cardBackgroundColor)) {
+        console.error("Firebase returned an invalid mobile card background HEX color:", cardBackgroundColor);
+        return;
+      }
+      if (typeof accentColor !== "string" || !/^#[0-9a-f]{6}$/i.test(accentColor)) {
+        console.error("Firebase returned an invalid mobile accent HEX color:", accentColor);
+        return;
+      }
+
+      const backgroundRgb = hexColorRgb(cardBackgroundColor);
+      const accentRgb = hexColorRgb(accentColor);
       document.documentElement.style.setProperty("--overlay-offset-y", offset + "vh");
+      document.documentElement.style.setProperty("--mobile-card-background-rgb", backgroundRgb.join(", "));
+      document.documentElement.style.setProperty("--mobile-accent", accentColor);
+      document.documentElement.style.setProperty("--mobile-accent-rgb", accentRgb.join(", "));
+      document.documentElement.style.setProperty("--mobile-accent-end",
+        accentColor.toLowerCase() === "#39ff14" ? "#00ffaa" : lightenHexColor(accentRgb));
     }
 
     window.renderRemoteState = renderRemoteState;

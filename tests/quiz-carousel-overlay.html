@@ -75,9 +75,13 @@
       assert(win.document.querySelector(".card.active .option.correct"), "Correct option should highlight when revealed.");
       assert(win.document.querySelector(".card.active .explanation-text").textContent === "The answer is yes.", "Explanation should show when revealed.");
 
-      win.applyCarouselSettings({ val: function () { return { verticalOffset: 6 }; } });
+      win.applyCarouselSettings({ val: function () {
+        return { verticalOffset: 6, cardBackgroundColor: "#123456", accentColor: "#AABBCC" };
+      } });
       assert(win.getComputedStyle(win.document.documentElement).getPropertyValue("--overlay-offset-y").trim() === "6vh",
         "Carousel should respond to the shared vertical position setting.");
+      assert(win.getComputedStyle(win.document.querySelector(".card.active")).borderColor === "rgb(57, 255, 20)",
+        "Mobile color settings should not change the PC carousel design.");
 
       const manualState = {
         status: "active", question: "Manual question one", answers: ["True", "False"],
@@ -106,12 +110,32 @@
       const mobileOptions = mobileCard.querySelector(".options-grid");
       assert(mobileWin.document.documentElement.classList.contains("mobile-carousel-layout"),
         "Mobile route should select the mobile layout.");
+      mobileWin.applyCarouselSettings({ val: function () { return {}; } });
+      assert(mobileWin.document.documentElement.style.getPropertyValue("--mobile-accent") === "#39FF14" &&
+        mobileWin.document.documentElement.style.getPropertyValue("--mobile-card-background-rgb") === "15, 15, 15",
+      "Mobile colors should default to the reference green and dark card background.");
+      mobileWin.applyCarouselSettings({ val: function () {
+        return { cardBackgroundColor: "#123456", accentColor: "#AABBCC" };
+      } });
+      const mobileRoot = mobileWin.document.documentElement;
+      assert(mobileRoot.style.getPropertyValue("--mobile-accent") === "#AABBCC" &&
+        mobileRoot.style.getPropertyValue("--mobile-accent-rgb") === "170, 187, 204" &&
+        mobileRoot.style.getPropertyValue("--mobile-card-background-rgb") === "18, 52, 86",
+      "Mobile HEX settings should update the overlay color variables.");
+      assert(mobileWin.getComputedStyle(mobileCard).backgroundColor === "rgba(18, 52, 86, 0.85)" &&
+        mobileWin.getComputedStyle(mobileCard).borderColor === "rgb(170, 187, 204)",
+      "Mobile HEX settings should change the card fill and active outline.");
       assert(mobileWin.getComputedStyle(mobileOptions).gridTemplateColumns.split(" ").length === 1,
         "Mobile answers should use a single column.");
       const mobileTimer = mobileCard.querySelector(".timer");
       const mobileTimerPill = mobileCard.querySelector(".timer-pill");
+      const mobileCountBounds = mobileCard.querySelector(".question-count").getBoundingClientRect();
+      const mobilePillBounds = mobileTimerPill.getBoundingClientRect();
       assert(mobileWin.getComputedStyle(mobileTimerPill).display !== "none",
         "Mobile layout should show the timer in the card header.");
+      assert(mobileWin.getComputedStyle(mobileCard.querySelector(".card-header")).justifyContent === "space-between" &&
+        mobileCountBounds.left < mobilePillBounds.left,
+      "Mobile question count should stay on the left while the timer stays on the right.");
       const mobileOptionKey = mobileCard.querySelector(".option-key");
       assert(mobileWin.getComputedStyle(mobileOptionKey, "::before").content.replace(/"/g, "") === "[",
         "Mobile answers should use the bracketed labels from the supplied design.");

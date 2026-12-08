@@ -427,6 +427,13 @@
           <label for="airline-background-hex">Background color HEX
             <input id="airline-background-hex" type="text" maxlength="7" placeholder="Default" spellcheck="false" disabled>
           </label>
+          <label for="mobile-card-background-hex">Carousel card background HEX
+            <input id="mobile-card-background-hex" type="text" value="#0F0F0F" maxlength="7" placeholder="#0F0F0F" autocomplete="off" spellcheck="false" disabled>
+          </label>
+          <label for="mobile-accent-hex">Carousel outline and glow HEX
+            <input id="mobile-accent-hex" type="text" value="#39FF14" maxlength="7" placeholder="#39FF14" autocomplete="off" spellcheck="false" disabled>
+          </label>
+          <p class="appearance-feedback full-width">These colors apply only to the mobile carousel. Use #RRGGBB. The green #39FF14 is the default accent for the outline, glow, timer, progress bar, and correct answer. Card background keeps its 85% opacity. Values save on Enter or when you leave the field.</p>
           <label for="vertical-position">
             <span class="range-heading">
               <span>Move overlay up or down</span>
@@ -482,7 +489,7 @@
         <p class="appearance-feedback">Spacing adjusts the gaps around the timer and between answers. The first text size position follows the shared PC settings.</p>
         <p class="appearance-feedback" id="appearance-feedback" role="status" aria-live="polite">Connect to Firebase to adjust the mobile overlay.</p>
         <p class="feedback" id="airline-feedback" role="status" aria-live="polite">Connect to Firebase to choose an airline.</p>
-        <p class="feedback">Colors are saved per airline. Paste a HEX color and press Enter or leave the field to save. Clear the background HEX to restore the default background.</p>
+        <p class="feedback">Airline line and background colors are saved separately for each airline and only apply to the airline design.</p>
       </section>
 
       <section class="card">
@@ -531,6 +538,8 @@
     const introCountdownInput = document.getElementById("intro-countdown-seconds");
     const verticalPositionSlider = document.getElementById("vertical-position");
     const verticalPositionOutput = document.getElementById("vertical-position-output");
+    const mobileCardBackgroundInput = document.getElementById("mobile-card-background-hex");
+    const mobileAccentInput = document.getElementById("mobile-accent-hex");
     const designThemeSelect = document.getElementById("design-theme");
     const explanationSizeSlider = document.getElementById("explanation-size");
     const explanationSizeOutput = document.getElementById("explanation-size-output");
@@ -680,6 +689,12 @@
       const answerRadius = Object.prototype.hasOwnProperty.call(settings, "answerRadius") ? settings.answerRadius : 0;
       const questionSize = Object.prototype.hasOwnProperty.call(settings, "questionSize") ? settings.questionSize : 0;
       const answerSize = Object.prototype.hasOwnProperty.call(settings, "answerSize") ? settings.answerSize : 0;
+      const cardBackgroundColor = Object.prototype.hasOwnProperty.call(settings, "cardBackgroundColor")
+        ? settings.cardBackgroundColor
+        : "#0F0F0F";
+      const accentColor = Object.prototype.hasOwnProperty.call(settings, "accentColor")
+        ? settings.accentColor
+        : "#39FF14";
       if (!Number.isInteger(offset) || offset < -25 || offset > 25 ||
           !Number.isInteger(explanationSize) || explanationSize < 18 || explanationSize > 48 ||
           !Number.isInteger(spacing) || spacing < -30 || spacing > 60 ||
@@ -687,6 +702,8 @@
           !Number.isInteger(answerRadius) || answerRadius < -1 || answerRadius > 100 ||
           !Number.isInteger(questionSize) || questionSize < 0 || questionSize > 80 ||
           !Number.isInteger(answerSize) || answerSize < 0 || answerSize > 80 ||
+          typeof cardBackgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(cardBackgroundColor) ||
+          typeof accentColor !== "string" || !/^#[0-9a-f]{6}$/i.test(accentColor) ||
           !mobileThemes.includes(designTheme)) {
         setAppearanceFeedback("Firebase returned invalid or out-of-range mobile overlay settings.", "error");
         console.error("Out-of-range Firebase mobile overlay settings:", settings);
@@ -701,6 +718,12 @@
       answerRadiusSlider.value = String(Math.max(0, answerRadius));
       questionTextSizeSlider.value = String(questionSize);
       answerTextSizeSlider.value = String(answerSize);
+      if (document.activeElement !== mobileCardBackgroundInput) {
+        mobileCardBackgroundInput.value = cardBackgroundColor.toUpperCase();
+      }
+      if (document.activeElement !== mobileAccentInput) {
+        mobileAccentInput.value = accentColor.toUpperCase();
+      }
       updateAppearanceOutputs();
       setAppearanceFeedback("Changes sync live with the mobile overlay.");
     }
@@ -720,6 +743,32 @@
         setAppearanceFeedback("Could not update Firebase: " + error.message, "error");
       });
     }
+
+    function saveMobileColorSetting(key, control) {
+      const color = control.value.trim();
+      if (!/^#[0-9a-f]{6}$/i.test(color)) {
+        setAppearanceFeedback("Enter a HEX color in #RRGGBB format.", "error");
+        return;
+      }
+      control.value = color.toUpperCase();
+      saveMobileSetting(key, control);
+    }
+
+    [mobileCardBackgroundInput, mobileAccentInput].forEach(function (input) {
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          input.blur();
+        }
+      });
+    });
+
+    mobileCardBackgroundInput.addEventListener("change", function () {
+      saveMobileColorSetting("cardBackgroundColor", mobileCardBackgroundInput);
+    });
+    mobileAccentInput.addEventListener("change", function () {
+      saveMobileColorSetting("accentColor", mobileAccentInput);
+    });
 
     verticalPositionSlider.addEventListener("input", updateAppearanceOutputs);
     explanationSizeSlider.addEventListener("input", updateAppearanceOutputs);
@@ -778,6 +827,8 @@
           : "Connected. Syncing the timer clock...")
         : "Reconnecting... Check your internet connection and Firebase permissions.";
       verticalPositionSlider.disabled = !connected;
+      mobileCardBackgroundInput.disabled = !connected;
+      mobileAccentInput.disabled = !connected;
       explanationSizeSlider.disabled = !connected;
       questionTextSizeSlider.disabled = !connected;
       answerTextSizeSlider.disabled = !connected;
