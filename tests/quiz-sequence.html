@@ -19,24 +19,24 @@
       if (!condition) throw new Error(message);
     }
     try {
-      expect(QuizSequence.resolve(sequence, 100000).countdown === 3, "Intro starts at 3.");
-      expect(QuizSequence.resolve(sequence, 102999).countdown === 1, "Intro ends at 1.");
-      expect(QuizSequence.resolve(sequence, 103000).status === "active", "First question starts after intro.");
-      expect(QuizSequence.resolve(sequence, 107999).questionNumber === 2, "Selected question keeps its number.");
-      expect(QuizSequence.resolve(sequence, 108000).status === "revealed", "Answer is revealed on time.");
-      expect(QuizSequence.resolve(sequence, 109999).question === "First?", "Answer remains visible for configured duration.");
-      expect(QuizSequence.resolve(sequence, 110000).question === "Second?", "Next question begins on time.");
-      expect(QuizSequence.resolve(sequence, 117000).status === "complete", "Sequence completes after last answer.");
+      expect(QuizSequence.resolve(sequence, 100000).status === "active", "First question starts immediately.");
+      expect(QuizSequence.resolve(sequence, 100000).question === "First?", "First question is shown at sequence start.");
+      expect(QuizSequence.resolve(sequence, 105000).questionNumber === 2,
+        "Selected question number is preserved in the answer phase.");
+      expect(QuizSequence.resolve(sequence, 105000).status === "revealed", "Answer is revealed on time.");
+      expect(QuizSequence.resolve(sequence, 106999).question === "First?", "Answer remains visible for configured duration.");
+      expect(QuizSequence.resolve(sequence, 107000).question === "Second?", "Next question begins on time.");
+      expect(QuizSequence.resolve(sequence, 114000).status === "complete", "Sequence completes after last answer.");
       const manual = Object.assign({}, sequence, { mode: "manual", questions: [first] });
       expect(QuizSequence.resolve(manual, 200000).status === "revealed", "Manual answer stays revealed.");
       const twoAnswers = Object.assign({}, sequence, {
         questions: [Object.assign({}, first, { answers: ["Yes", "No"], correctIndex: 1 })]
       });
-      expect(QuizSequence.resolve(twoAnswers, 103000).status === "active", "Two-answer questions are valid.");
+      expect(QuizSequence.resolve(twoAnswers, 100000).status === "active", "Two-answer questions are valid.");
       const threeAnswers = Object.assign({}, sequence, {
         questions: [Object.assign({}, first, { answers: ["A", "B", "C"] })]
       });
-      expect(QuizSequence.resolve(threeAnswers, 103000) === null, "Three-answer questions are rejected.");
+      expect(QuizSequence.resolve(threeAnswers, 100000) === null, "Three-answer questions are rejected.");
       expect(QuizSequence.resolve(Object.assign({}, sequence, { answerSeconds: 0 }), 100000) === null, "Invalid timing is rejected.");
       document.getElementById("result").textContent = "PASS";
     } catch (error) {

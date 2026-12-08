@@ -12,7 +12,7 @@
   </script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
-  <script src="quiz-sequence.js?v=20261202-1"></script>
+  <script src="quiz-sequence.js?v=20261208-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -871,10 +871,6 @@
       const phase = QuizSequence.resolve(state, now);
       if (!phase) {
         showError("INVALID QUIZ DATA", state);
-        return;
-      }
-      if (phase.status === "intro") {
-        showStatus("GET READY · " + phase.countdown, false);
         return;
       }
       if (phase.status === "complete") {

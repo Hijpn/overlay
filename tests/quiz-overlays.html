@@ -47,21 +47,11 @@
         }]
       };
       win.renderRemoteState(null);
-      assert(card.hidden && intro.hidden, "Idle overlay must be hidden.");
+      assert(card.hidden && !intro, "Idle overlay must be hidden with no intro/countdown screen.");
       win.renderRemoteState(sequence);
-      assert(card.hidden && !intro.hidden, "Opening must appear when the quiz starts.");
-      if (index === 1) {
-        const copy = intro.querySelector(".quiz-intro-copy").getBoundingClientRect();
-        const radar = intro.querySelector(".quiz-intro-radar");
-        const radarBounds = radar.getBoundingClientRect();
-        const route = intro.querySelector(".quiz-intro-route").getBoundingClientRect();
-        const bounds = intro.getBoundingClientRect();
-        assert(radar.contains(win.document.getElementById("intro-countdown")) &&
-          copy.bottom <= radarBounds.top && radarBounds.bottom <= route.top &&
-          bounds.top >= 0 && bounds.bottom <= win.innerHeight &&
-          intro.scrollHeight <= intro.clientHeight,
-        "Mobile opening must fit vertically, with the countdown inside the radar.");
-      }
+      assert(!card.hidden && !intro &&
+        win.document.getElementById("question").textContent === sequence.questions[0].question,
+      "The first question should appear immediately without a pre-quiz countdown.");
       if (index === 1) {
         win.applyRemoteMobileSettings({ val: function () {
           return { questionSize: 43, answerSize: 35, spacing: 43, verticalOffset: -6 };
@@ -83,7 +73,7 @@
         "Two-answer questions must render on both overlays.");
       state.answers = sequence.questions[0].answers;
       win.renderRemoteState(state);
-      assert(!card.hidden && intro.hidden && win.document.getElementById("answers").children.length === 4,
+      assert(!card.hidden && win.document.getElementById("answers").children.length === 4,
         "Four-answer questions must remain supported.");
       if (index === 1) {
         win.positionQuizCard();
@@ -104,9 +94,9 @@
           "Mobile explanation must fit inside the viewport.");
       }
       win.renderRemoteState({ status: "complete" });
-      assert(card.hidden && intro.hidden, "Completed overlay must be hidden.");
+      assert(card.hidden, "Completed overlay must be hidden.");
       win.renderRemoteState({ status: "idle" });
-      assert(card.hidden && intro.hidden, "Cleared overlay must be hidden.");
+      assert(card.hidden, "Cleared overlay must be hidden.");
     }
     document.getElementById("result").textContent = "All quiz overlay tests passed.";
   }

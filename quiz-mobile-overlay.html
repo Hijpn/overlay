@@ -8,9 +8,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <link rel="stylesheet" href="quiz-colors.css?v=20261127-4">
-  <link rel="stylesheet" href="quiz-intro.css?v=20261202-1">
   <script src="quiz-airline.js?v=20261203-1"></script>
-  <script src="quiz-sequence.js?v=20261202-1"></script>
+  <script src="quiz-sequence.js?v=20261208-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -49,59 +48,6 @@
       height: 100%;
       container-type: inline-size;
       isolation: isolate;
-    }
-
-    .quiz-intro.mobile-intro {
-      display: flex;
-      width: min(88%, 820px);
-      height: min(72vh, 140vw, 1250px);
-      min-height: 0;
-      flex-direction: column;
-      justify-content: space-evenly;
-      gap: clamp(12px, 2vh, 36px);
-      padding: clamp(20px, 5vw, 56px);
-      text-align: center;
-    }
-
-    .mobile-intro .quiz-intro-brand {
-      font-size: clamp(22px, min(8vw, 5vh), 72px);
-    }
-
-    .mobile-intro .quiz-intro-title {
-      margin: clamp(10px, 2vh, 24px) 0 8px;
-      font-size: clamp(20px, min(6vw, 4vh), 58px);
-    }
-
-    .mobile-intro .quiz-intro-subtitle {
-      font-size: clamp(11px, min(3vw, 2vh), 26px);
-    }
-
-    .mobile-intro .quiz-intro-radar {
-      display: grid;
-      width: min(65%, 28vh, 500px);
-      max-width: none;
-      flex: 0 0 auto;
-      place-items: center;
-      box-shadow: 0 0 24px rgba(0, 200, 255, .3);
-    }
-
-    .mobile-intro .quiz-intro-countdown {
-      position: relative;
-      z-index: 1;
-      width: 65%;
-      border: 0;
-      box-shadow: none;
-      font-size: clamp(55px, min(18vw, 11vh), 180px);
-      text-shadow: 0 0 24px rgba(0, 200, 255, .7);
-    }
-
-    .mobile-intro .quiz-intro-route {
-      position: relative;
-      right: auto;
-      bottom: auto;
-      left: auto;
-      width: 85%;
-      flex: 0 0 2px;
     }
 
     .quiz-card {
@@ -505,16 +451,6 @@
 </head>
 <body>
   <main class="overlay" aria-label="Vertical live quiz overlay">
-    <section class="quiz-intro mobile-intro" id="quiz-intro" aria-live="polite" hidden>
-      <div class="quiz-intro-copy">
-        <h1 class="quiz-intro-title" id="intro-title">ARE YOU READY?</h1>
-        <p class="quiz-intro-subtitle" id="intro-subtitle">CLEARED FOR TAKEOFF</p>
-      </div>
-      <div class="quiz-intro-radar">
-        <div class="quiz-intro-countdown" id="intro-countdown">3</div>
-      </div>
-      <div class="quiz-intro-route" aria-hidden="true"><img class="quiz-intro-plane" src="assets/airplane.png" alt=""></div>
-    </section>
     <article class="quiz-card" id="quiz-card" data-theme="flight-deck" aria-live="polite" hidden>
       <span class="airline-name" id="airline-name"></span>
       <h1 class="question" id="question" hidden></h1>
@@ -555,17 +491,10 @@
     const timerFill = document.getElementById("timer-fill");
     const timerLabel = document.getElementById("timer-label");
     const timerTrack = document.getElementById("timer-track");
-    const quizIntro = document.getElementById("quiz-intro");
-    const introTitle = document.getElementById("intro-title");
-    const introSubtitle = document.getElementById("intro-subtitle");
-    const introCountdown = document.getElementById("intro-countdown");
-    let introCountdownSeconds = 3;
     const defaultTextSizes = { question: 40, answer: 44 };
     const mobileThemes = QuizAirline.themes;
     const overlayTranslations = {
       en: {
-        introTitle: "ARE YOU READY?",
-        introSubtitle: "CLEARED FOR TAKEOFF",
         answer: "ANSWER",
         timeUp: "TIME'S UP",
         timeIsUp: "Time is up.",
@@ -574,8 +503,6 @@
         }
       },
       pt: {
-        introTitle: "ESTÁ PRONTO?",
-        introSubtitle: "Autorizado para a decolagem",
         answer: "RESPOSTA",
         timeUp: "TEMPO ESGOTADO",
         timeIsUp: "O tempo acabou.",
@@ -584,8 +511,6 @@
         }
       },
       ja: {
-        introTitle: "準備はいいですか？",
-        introSubtitle: "クリアード・フォー・テイクオフ",
         answer: "正解",
         timeUp: "時間切れ",
         timeIsUp: "時間切れです。",
@@ -604,8 +529,6 @@
     let timedOutMessage = false;
     let sequenceTimer = 0;
     let sequencePhase = "";
-    let introStartedAt = 0;
-    let introTimingAdjustment = 0;
 
     function renderTimerLabel() {
       const translations = overlayTranslations[overlayLanguage];
@@ -616,8 +539,6 @@
 
     function renderLanguage() {
       document.documentElement.lang = overlayLanguage;
-      introTitle.textContent = overlayTranslations[overlayLanguage].introTitle;
-      introSubtitle.textContent = overlayTranslations[overlayLanguage].introSubtitle;
       renderTimerLabel();
       feedbackLabel.textContent = timedOutMessage
         ? overlayTranslations[overlayLanguage].timeIsUp
@@ -636,17 +557,6 @@
     }
 
     renderLanguage();
-
-    function applyRemoteCountdown(snapshot) {
-      const value = snapshot.exists() ? snapshot.val() : 3;
-      if (!Number.isInteger(value) || value < 1 || value > 60) {
-        console.error("Firebase returned invalid intro countdown:", value);
-        return;
-      }
-      introCountdownSeconds = value;
-      introStartedAt = 0;
-      introTimingAdjustment = 0;
-    }
 
     function positionQuizCard() {
       if (quizCard.hidden) return;
@@ -758,69 +668,30 @@
     }
 
     function renderRemoteState(state) {
-        window.clearInterval(sequenceTimer);
-        sequenceTimer = 0;
-        sequencePhase = "";
-        if (!state || state.status !== "sequence") {
-          quizIntro.hidden = true;
-          quizCard.hidden = false;
-          renderQuizState(state);
-          return;
-        }
-        if (!QuizSequence.validate(state)) {
-          quizIntro.hidden = true;
-          quizCard.hidden = false;
-          showWaiting("The host sent invalid quiz data. Please republish the question.");
-          console.error("Firebase returned an invalid quiz sequence:", state);
-          return;
-        }
-        function tickSequence() {
-          const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
-          
-          if (introStartedAt === 0 && phase.status === "intro") {
-            introStartedAt = Date.now();
-          }
-          
-          let isIntroPhase = false;
-          if (introStartedAt > 0) {
-            const elapsed = Date.now() - introStartedAt;
-            const introTotalDuration = introCountdownSeconds * 1000;
-            if (elapsed < introTotalDuration) {
-              isIntroPhase = true;
-            } else {
-              introStartedAt = 0;
-              introTimingAdjustment = Math.max(0, introTotalDuration - 3000);
-            }
-          }
-          
-          if (isIntroPhase) {
-            const elapsed = Date.now() - introStartedAt;
-            const remaining = Math.max(0, introCountdownSeconds - Math.ceil(elapsed / 1000));
-            const phaseKey = "intro:" + remaining;
-            if (phaseKey === sequencePhase) return;
-            sequencePhase = phaseKey;
-            quizCard.hidden = true;
-            quizIntro.hidden = false;
-            introCountdown.textContent = String(remaining);
-          } else {
-            let adjustedState = state;
-            if (introTimingAdjustment > 0) {
-              adjustedState = Object.assign({}, state, {
-                startedAt: state.startedAt - introTimingAdjustment
-              });
-            }
-            const adjustedPhase = QuizSequence.resolve(adjustedState, Date.now() + serverTimeOffset);
-            
-            const phaseKey = adjustedPhase.status + ":" + (adjustedPhase.questionNumber || "") + ":" + (adjustedPhase.countdown || "");
-            if (phaseKey === sequencePhase) return;
-            sequencePhase = phaseKey;
-            quizIntro.hidden = true;
-            quizCard.hidden = false;
-            renderQuizState(adjustedPhase);
-          }
-        }
-        tickSequence();
-        sequenceTimer = window.setInterval(tickSequence, 100);
+      window.clearInterval(sequenceTimer);
+      sequenceTimer = 0;
+      sequencePhase = "";
+      if (!state || state.status !== "sequence") {
+        quizCard.hidden = false;
+        renderQuizState(state);
+        return;
+      }
+      if (!QuizSequence.validate(state)) {
+        quizCard.hidden = false;
+        showWaiting("The host sent invalid quiz data. Please republish the question.");
+        console.error("Firebase returned an invalid quiz sequence:", state);
+        return;
+      }
+      function tickSequence() {
+        const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
+        const phaseKey = phase.status + ":" + (phase.questionNumber || "");
+        if (phaseKey === sequencePhase) return;
+        sequencePhase = phaseKey;
+        quizCard.hidden = false;
+        renderQuizState(phase);
+      }
+      tickSequence();
+      sequenceTimer = window.setInterval(tickSequence, 100);
     }
 
     function renderQuizState(state) {
@@ -1013,10 +884,6 @@
         });
         database.ref("quizOverlaySettings/language").on("value", applyRemoteLanguage, function (error) {
           console.error("Firebase overlay-language listener failed:", error);
-        });
-        database.ref("quizOverlaySettings/introCountdown").once("value", applyRemoteCountdown);
-        database.ref("quizOverlaySettings/introCountdown").on("value", applyRemoteCountdown, function (error) {
-          console.error("Firebase intro-countdown listener failed:", error);
         });
       } catch (error) {
         showFirebaseError("Couldn't connect to Firebase. Check the database configuration.", error);

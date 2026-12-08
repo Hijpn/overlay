@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
   <script src="quiz-library.js?v=20261207-2"></script>
-  <script src="quiz-sequence.js?v=20261202-1"></script>
+  <script src="quiz-sequence.js?v=20261208-1"></script>
   <script src="quiz-airline.js?v=20261203-1"></script>
   <script src="quiz-auth.js?v=20261127-1"></script>
   <style>
@@ -433,7 +433,7 @@
           <label for="mobile-accent-hex">Carousel outline and glow HEX
             <input id="mobile-accent-hex" type="text" value="#39FF14" maxlength="7" placeholder="#39FF14" autocomplete="off" spellcheck="false" disabled>
           </label>
-          <p class="appearance-feedback full-width">These colors apply only to the mobile carousel. Use #RRGGBB. The green #39FF14 is the default accent for the outline, glow, timer, progress bar, and correct answer. Card background keeps its 85% opacity. Values save on Enter or when you leave the field.</p>
+          <p class="appearance-feedback full-width">These colors apply only to the mobile carousel. Use #RRGGBB. Clear either field to restore its default. The green #39FF14 is the default accent for the outline, glow, timer, progress bar, and correct answer. Card background keeps its 85% opacity. Values save on Enter or when you leave the field.</p>
           <label for="vertical-position">
             <span class="range-heading">
               <span>Move overlay up or down</span>
@@ -503,16 +503,13 @@
         <label for="answer-seconds">Seconds to show the answer (automatic)
           <input id="answer-seconds" type="number" min="1" max="120" value="5">
         </label>
-        <p class="feedback">Automatic starts at the selected saved question and continues to the end, even if this control is closed. In manual mode, use Clear overlay to start a new quiz with the opening again.</p>
+        <p class="feedback">Automatic starts at the selected saved question and continues to the end, even if this control is closed. In manual mode, use Clear overlay to clear the current quiz.</p>
         <label for="duration">
           <span class="range-heading">
             <span>Answer time</span>
             <output class="range-output" id="duration-output" for="duration">20 seconds</output>
           </span>
           <input id="duration" type="range" min="5" max="120" step="1" value="20">
-        </label>
-        <label for="intro-countdown-seconds">Countdown seconds
-          <input id="intro-countdown-seconds" type="number" min="1" max="60" value="3">
         </label>
         <div class="button-row">
           <button class="action-button primary" id="start-question" type="submit" disabled>Publish and start timer</button>
@@ -535,7 +532,6 @@
     const durationOutput = document.getElementById("duration-output");
     const quizMode = document.getElementById("quiz-mode");
     const answerSecondsInput = document.getElementById("answer-seconds");
-    const introCountdownInput = document.getElementById("intro-countdown-seconds");
     const verticalPositionSlider = document.getElementById("vertical-position");
     const verticalPositionOutput = document.getElementById("vertical-position-output");
     const mobileCardBackgroundInput = document.getElementById("mobile-card-background-hex");
@@ -582,7 +578,6 @@
     let databaseRef = null;
     let mobileSettingsRef = null;
     let languageSettingsRef = null;
-    let countdownSettingsRef = null;
     let database = null;
     let currentQuiz = null;
     let remoteQuiz = null;
@@ -746,6 +741,24 @@
 
     function saveMobileColorSetting(key, control) {
       const color = control.value.trim();
+      if (!color) {
+        if (!connected || !mobileSettingsRef) {
+          setAppearanceFeedback("Not connected to Firebase. Reconnect before changing the overlay.", "error");
+          return;
+        }
+
+        const defaultColor = key === "cardBackgroundColor" ? "#0F0F0F" : "#39FF14";
+        setAppearanceFeedback("Restoring the default mobile overlay color...");
+        mobileSettingsRef.update({ [key]: null }).then(function () {
+          control.value = defaultColor;
+          setAppearanceFeedback("Mobile overlay color reset to default.", "success");
+        }).catch(function (error) {
+          console.error("Could not reset the mobile overlay color:", error);
+          setAppearanceFeedback("Could not reset Firebase color: " + error.message, "error");
+        });
+        return;
+      }
+
       if (!/^#[0-9a-f]{6}$/i.test(color)) {
         setAppearanceFeedback("Enter a HEX color in #RRGGBB format.", "error");
         return;
@@ -809,7 +822,6 @@
 
     function updateButtons() {
       startButton.disabled = !connected || !serverClockReady ||
-        (currentQuiz && currentQuiz.status === "intro") ||
         (remoteQuiz && remoteQuiz.status === "sequence" && remoteQuiz.mode === "automatic" &&
           currentQuiz && currentQuiz.status !== "complete");
       revealButton.disabled = !connected || !currentQuiz || currentQuiz.status !== "active" ||
@@ -864,8 +876,6 @@
         liveSummary.textContent = "The answer is revealed. Publish the next question when ready.";
       } else if (state.status === "complete") {
         liveSummary.textContent = "The quiz is complete.";
-      } else if (state.status === "intro") {
-        liveSummary.textContent = "The quiz opening is playing.";
       } else {
         liveSummary.textContent = "Firebase returned an unrecognized quiz state.";
       }
@@ -945,40 +955,35 @@
         durationSeconds: durationSeconds,
         startedAt: startedAt,
         endsAt: startedAt + durationSeconds * 1000,
-        updatedAt: startedAt,
-        introDone: true
+        updatedAt: startedAt
       };
 
-      if (quizMode.value === "automatic" || !remoteQuiz || !remoteQuiz.introDone ||
-          (remoteQuiz.status === "sequence" && remoteQuiz.mode === "automatic")) {
-        const answerSeconds = quizMode.value === "automatic" ? Number(answerSecondsInput.value) : 5;
+      if (quizMode.value === "automatic") {
+        const answerSeconds = Number(answerSecondsInput.value);
         if (!Number.isInteger(answerSeconds) || answerSeconds < 1 || answerSeconds > 120) {
           setFeedback("Answer display time must be between 1 and 120 seconds.", "error");
           return;
         }
-        let sequence = { questions: [questionData], firstNumber: questionNumber, totalQuestions: totalQuestions };
-        if (quizMode.value === "automatic") {
-          try {
-            sequence = quizLibrary.getSequence();
-          } catch (error) {
-            setFeedback(error.message, "error");
-            return;
-          }
+        let sequence;
+        try {
+          sequence = quizLibrary.getSequence();
+        } catch (error) {
+          setFeedback(error.message, "error");
+          return;
         }
         state = Object.assign({}, sequence, {
           status: "sequence",
           mode: quizMode.value,
           startedAt: startedAt,
           durationSeconds: durationSeconds,
-          answerSeconds: answerSeconds,
-          introDone: true
+          answerSeconds: answerSeconds
         });
       }
 
       startButton.disabled = true;
       databaseRef.set(state).then(function () {
         setFeedback(state.status === "sequence"
-          ? "Quiz started. The opening is playing on the overlays."
+          ? "Quiz started on the overlays."
           : "Question published. The mobile overlay timer has started.", "success");
       }).catch(function (error) {
         console.error("Could not publish the mobile quiz question:", error);
@@ -1029,13 +1034,6 @@
     try {
       startQuizAuthentication(function (db) {
         database = db;
-        introCountdownInput.addEventListener("input", function () {
-          const value = parseInt(introCountdownInput.value, 10);
-          if (!connected || !Number.isInteger(value) || value < 1 || value > 60) return;
-          database.ref("quizOverlaySettings/introCountdown").set(value).catch(function (error) {
-            console.error("Could not save intro countdown:", error);
-          });
-        });
         airlineControl.connect(database.ref("quizAirlineSettings"));
         quizLibrary.connect(database.ref("quizQuestionLibrary"), database.ref("quizSelectedQuestion"));
         database.ref(".info/serverTimeOffset").on("value", function (snapshot) {

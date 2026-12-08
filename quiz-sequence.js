@@ -1,8 +1,6 @@
 "use strict";
 
 const QuizSequence = (function () {
-  const introDuration = 3000;
-
   function isQuestion(question) {
     return question && typeof question.question === "string" && question.question.trim().length > 0 &&
       Array.isArray(question.answers) && (question.answers.length === 2 || question.answers.length === 4) &&
@@ -28,16 +26,11 @@ const QuizSequence = (function () {
   function resolve(sequence, now) {
     if (!validate(sequence) || !Number.isFinite(now)) return null;
     const elapsed = Math.max(0, now - sequence.startedAt);
-    if (elapsed < introDuration) {
-      return { status: "intro", countdown: Math.ceil((introDuration - elapsed) / 1000), introDone: true };
-    }
-
-    const questionElapsed = elapsed - introDuration;
     const duration = sequence.durationSeconds * 1000;
     const cycle = duration + sequence.answerSeconds * 1000;
-    const index = sequence.mode === "automatic" ? Math.floor(questionElapsed / cycle) : 0;
-    if (index >= sequence.questions.length) return { status: "complete", introDone: true };
-    const startedAt = sequence.startedAt + introDuration + index * cycle;
+    const index = sequence.mode === "automatic" ? Math.floor(elapsed / cycle) : 0;
+    if (index >= sequence.questions.length) return { status: "complete" };
+    const startedAt = sequence.startedAt + index * cycle;
     const endsAt = startedAt + duration;
     return Object.assign({}, sequence.questions[index], {
       status: now >= endsAt ? "revealed" : "active",
@@ -45,8 +38,7 @@ const QuizSequence = (function () {
       totalQuestions: sequence.totalQuestions,
       durationSeconds: sequence.durationSeconds,
       startedAt: startedAt,
-      endsAt: endsAt,
-      introDone: true
+      endsAt: endsAt
     });
   }
 

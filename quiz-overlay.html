@@ -8,9 +8,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <link rel="stylesheet" href="quiz-colors.css?v=20261127-4">
-  <link rel="stylesheet" href="quiz-intro.css?v=20261202-1">
   <script src="quiz-airline.js?v=20261203-1"></script>
-  <script src="quiz-sequence.js?v=20261202-1"></script>
+  <script src="quiz-sequence.js?v=20261208-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -51,6 +50,8 @@
       height: 100%;
       isolation: isolate;
     }
+
+    [hidden] { display: none !important; }
 
     .quiz-ticket {
       position: absolute;
@@ -686,15 +687,6 @@
 </head>
 <body>
   <main class="overlay" aria-label="Aviation quiz overlay">
-    <section class="quiz-intro" id="quiz-intro" aria-live="polite" hidden>
-      <div class="quiz-intro-copy">
-        <h1 class="quiz-intro-title" id="intro-title">ARE YOU READY?</h1>
-        <p class="quiz-intro-subtitle" id="intro-subtitle">CLEARED FOR TAKEOFF</p>
-      </div>
-      <div class="quiz-intro-countdown" id="intro-countdown">3</div>
-      <div class="quiz-intro-radar" aria-hidden="true"></div>
-      <div class="quiz-intro-route" aria-hidden="true"><img class="quiz-intro-plane" src="assets/airplane.png" alt=""></div>
-    </section>
     <article class="quiz-ticket" id="quiz-ticket" data-theme="flight-deck" hidden>
       <section class="ticket-main" aria-live="polite">
         <header class="quiz-header">
@@ -734,16 +726,9 @@
     const timerValue = document.getElementById("timer-value");
     const timerTrack = document.getElementById("timer-track");
     const quizStatus = document.getElementById("quiz-status");
-    const quizIntro = document.getElementById("quiz-intro");
-    const introTitle = document.getElementById("intro-title");
-    const introSubtitle = document.getElementById("intro-subtitle");
-    const introCountdown = document.getElementById("intro-countdown");
-    let introCountdownSeconds = 3;
     const overlayTranslations = {
       en: {
         aviationQuiz: "Aviation quiz",
-        introTitle: "ARE YOU READY?",
-        introSubtitle: "CLEARED FOR TAKEOFF",
         secondsLeft: "Seconds left",
         answer: "ANSWER",
         timeUp: "TIME UP",
@@ -751,8 +736,6 @@
       },
       pt: {
         aviationQuiz: "Quiz de aviação",
-        introTitle: "ESTÁ PRONTO?",
-        introSubtitle: "Autorizado para a decolagem",
         secondsLeft: "Segundos restantes",
         answer: "RESPOSTA",
         timeUp: "TEMPO ESGOTADO",
@@ -760,8 +743,6 @@
       },
       ja: {
         aviationQuiz: "航空クイズ",
-        introTitle: "準備はいいですか？",
-        introSubtitle: "クリアード・フォー・テイクオフ",
         secondsLeft: "残り秒数",
         answer: "正解",
         timeUp: "時間切れ",
@@ -778,14 +759,10 @@
     let timedOutMessage = false;
     let sequenceTimer = 0;
     let sequencePhase = "";
-    let introStartedAt = 0;
-    let introTimingAdjustment = 0;
 
     function renderLanguage() {
       const translations = overlayTranslations[overlayLanguage];
       document.documentElement.lang = overlayLanguage;
-      introTitle.textContent = translations.introTitle;
-      introSubtitle.textContent = translations.introSubtitle;
       document.querySelectorAll("[data-language-key]").forEach(function (element) {
         element.textContent = translations[element.dataset.languageKey];
       });
@@ -809,17 +786,6 @@
     function setLocalizedStatus(status) {
       localizedStatus = status;
       quizStatus.textContent = overlayTranslations[overlayLanguage][status];
-    }
-
-    function applyRemoteCountdown(snapshot) {
-      const value = snapshot.exists() ? snapshot.val() : 3;
-      if (!Number.isInteger(value) || value < 1 || value > 60) {
-        console.error("Firebase returned invalid intro countdown:", value);
-        return;
-      }
-      introCountdownSeconds = value;
-      introStartedAt = 0;
-      introTimingAdjustment = 0;
     }
 
     renderLanguage();
@@ -918,69 +884,30 @@
     }
 
     function renderRemoteState(state) {
-        window.clearInterval(sequenceTimer);
-        sequenceTimer = 0;
-        sequencePhase = "";
-        if (!state || state.status !== "sequence") {
-          quizIntro.hidden = true;
-          quizTicket.hidden = false;
-          renderQuizState(state);
-          return;
-        }
-        if (!QuizSequence.validate(state)) {
-          quizIntro.hidden = true;
-          quizTicket.hidden = false;
-          showWaiting("The host sent invalid quiz data. Please republish the question.", "INVALID QUIZ DATA");
-          console.error("Firebase returned an invalid quiz sequence:", state);
-          return;
-        }
-        function tickSequence() {
-          const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
-          
-          if (introStartedAt === 0 && phase.status === "intro") {
-            introStartedAt = Date.now();
-          }
-          
-          let isIntroPhase = false;
-          if (introStartedAt > 0) {
-            const elapsed = Date.now() - introStartedAt;
-            const introTotalDuration = introCountdownSeconds * 1000;
-            if (elapsed < introTotalDuration) {
-              isIntroPhase = true;
-            } else {
-              introStartedAt = 0;
-              introTimingAdjustment = Math.max(0, introTotalDuration - 3000);
-            }
-          }
-          
-          if (isIntroPhase) {
-            const elapsed = Date.now() - introStartedAt;
-            const remaining = Math.max(0, introCountdownSeconds - Math.ceil(elapsed / 1000));
-            const phaseKey = "intro:" + remaining;
-            if (phaseKey === sequencePhase) return;
-            sequencePhase = phaseKey;
-            quizTicket.hidden = true;
-            quizIntro.hidden = false;
-            introCountdown.textContent = String(remaining);
-          } else {
-            let adjustedState = state;
-            if (introTimingAdjustment > 0) {
-              adjustedState = Object.assign({}, state, {
-                startedAt: state.startedAt - introTimingAdjustment
-              });
-            }
-            const adjustedPhase = QuizSequence.resolve(adjustedState, Date.now() + serverTimeOffset);
-            
-            const phaseKey = adjustedPhase.status + ":" + (adjustedPhase.questionNumber || "") + ":" + (adjustedPhase.countdown || "");
-            if (phaseKey === sequencePhase) return;
-            sequencePhase = phaseKey;
-            quizIntro.hidden = true;
-            quizTicket.hidden = false;
-            renderQuizState(adjustedPhase);
-          }
-        }
-        tickSequence();
-        sequenceTimer = window.setInterval(tickSequence, 100);
+      window.clearInterval(sequenceTimer);
+      sequenceTimer = 0;
+      sequencePhase = "";
+      if (!state || state.status !== "sequence") {
+        quizTicket.hidden = false;
+        renderQuizState(state);
+        return;
+      }
+      if (!QuizSequence.validate(state)) {
+        quizTicket.hidden = false;
+        showWaiting("The host sent invalid quiz data. Please republish the question.", "INVALID QUIZ DATA");
+        console.error("Firebase returned an invalid quiz sequence:", state);
+        return;
+      }
+      function tickSequence() {
+        const phase = QuizSequence.resolve(state, Date.now() + serverTimeOffset);
+        const phaseKey = phase.status + ":" + (phase.questionNumber || "");
+        if (phaseKey === sequencePhase) return;
+        sequencePhase = phaseKey;
+        quizTicket.hidden = false;
+        renderQuizState(phase);
+      }
+      tickSequence();
+      sequenceTimer = window.setInterval(tickSequence, 100);
     }
 
     function renderQuizState(state) {
@@ -1096,10 +1023,6 @@
         });
         database.ref("quizOverlaySettings/language").on("value", applyRemoteLanguage, function (error) {
           console.error("Firebase overlay-language listener failed:", error);
-        });
-        database.ref("quizOverlaySettings/introCountdown").once("value", applyRemoteCountdown);
-        database.ref("quizOverlaySettings/introCountdown").on("value", applyRemoteCountdown, function (error) {
-          console.error("Firebase intro-countdown listener failed:", error);
         });
       } catch (error) {
         showFirebaseError("Couldn't connect to Firebase. Check the database configuration.", error);

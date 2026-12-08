@@ -90,7 +90,7 @@
         pcBounds.top >= 0 && pcBounds.bottom <= win.innerHeight,
       "PC carousel card should be taller than the mobile layout and remain in the viewport.");
 
-      sequence.startedAt = now - 9000;
+      sequence.startedAt = now - 6000;
       win.renderRemoteState(sequence);
       assert(win.document.querySelector(".card.active .option.correct"), "Correct option should highlight when revealed.");
       assert(win.document.querySelector(".card.active .explanation-text").textContent === "The answer is yes.", "Explanation should show when revealed.");
@@ -134,6 +134,14 @@
       assert(mobileWin.document.documentElement.style.getPropertyValue("--mobile-accent") === "#39FF14" &&
         mobileWin.document.documentElement.style.getPropertyValue("--mobile-card-background-rgb") === "15, 15, 15",
       "Mobile colors should default to the reference green and dark card background.");
+      mobileWin.applyCarouselSettings({ val: function () { return { accentColor: "#123456" }; } });
+      assert(mobileWin.document.documentElement.style.getPropertyValue("--mobile-accent") === "#123456" &&
+        mobileWin.document.documentElement.style.getPropertyValue("--mobile-card-background-rgb") === "15, 15, 15",
+      "Removing the saved background color should restore its default without changing the accent.");
+      mobileWin.applyCarouselSettings({ val: function () { return { cardBackgroundColor: "#123456" }; } });
+      assert(mobileWin.document.documentElement.style.getPropertyValue("--mobile-accent") === "#39FF14" &&
+        mobileWin.document.documentElement.style.getPropertyValue("--mobile-card-background-rgb") === "18, 52, 86",
+      "Removing the saved accent color should restore its default without changing the background.");
       mobileWin.applyCarouselSettings({ val: function () {
         return { cardBackgroundColor: "#123456", accentColor: "#AABBCC" };
       } });
@@ -209,7 +217,7 @@
       assert(mobileWin.document.querySelector(".card.next-1 .timer-pill").textContent === "⏱ 10s",
         "The next question preview should use the Firebase quiz duration.");
 
-      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset") - 13500;
+      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset") - 10500;
       mobileWin.renderRemoteState(mobileSequence);
       assert(mobileWin.document.querySelector(".card.active .option.correct") &&
         mobileWin.document.querySelector(".card.active .explanation-text").textContent === "Yes is correct." &&
