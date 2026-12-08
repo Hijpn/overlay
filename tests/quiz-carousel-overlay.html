@@ -73,7 +73,7 @@
       sequence.startedAt = now - 9000;
       win.renderRemoteState(sequence);
       assert(win.document.querySelector(".card.active .option.correct"), "Correct option should highlight when revealed.");
-      assert(win.document.querySelector(".card.active .explanation").textContent === "The answer is yes.", "Explanation should show when revealed.");
+      assert(win.document.querySelector(".card.active .explanation-text").textContent === "The answer is yes.", "Explanation should show when revealed.");
 
       win.applyCarouselSettings({ val: function () { return { verticalOffset: 6 }; } });
       assert(win.getComputedStyle(win.document.documentElement).getPropertyValue("--overlay-offset-y").trim() === "6vh",
@@ -108,12 +108,60 @@
         "Mobile route should select the mobile layout.");
       assert(mobileWin.getComputedStyle(mobileOptions).gridTemplateColumns.split(" ").length === 1,
         "Mobile answers should use a single column.");
+      const mobileTimer = mobileCard.querySelector(".timer");
+      const mobileTimerPill = mobileCard.querySelector(".timer-pill");
+      assert(mobileWin.getComputedStyle(mobileTimerPill).display !== "none",
+        "Mobile layout should show the timer in the card header.");
+      assert(mobileTimer.getBoundingClientRect().bottom <= mobileCard.querySelector(".question-title").getBoundingClientRect().top,
+        "Mobile progress bar should appear above the question.");
       const mobileBounds = mobileCard.getBoundingClientRect();
       assert(mobileBounds.left >= 0 && mobileBounds.right <= mobileWin.innerWidth &&
-        mobileBounds.top >= 0 && mobileBounds.bottom <= mobileWin.innerHeight - 50,
+        mobileBounds.top >= 0 && mobileBounds.bottom <= mobileWin.innerHeight,
       "Mobile carousel card should fit in the viewport.");
+      assert(Math.abs(mobileBounds.width - mobileWin.innerWidth * 0.88) < 2 &&
+        Math.abs((mobileBounds.left + mobileBounds.right) / 2 - mobileWin.innerWidth / 2) < 2,
+      "Mobile card should preserve the centered, proportional design.");
+      assert(Math.abs((mobileBounds.top + mobileBounds.bottom) / 2 -
+        (mobileWin.innerHeight / 2 + mobileWin.innerWidth * 0.06)) < 2,
+      "Mobile card should preserve the original slight downward offset.");
       assert(mobileBounds.height < mobileWin.innerHeight * 0.75,
         "Mobile carousel card should stay compact instead of filling the screen.");
+
+      const mobileSequence = {
+        status: "sequence",
+        mode: "automatic",
+        startedAt: mobileNow - 4000,
+        durationSeconds: 10,
+        answerSeconds: 2,
+        firstNumber: 1,
+        totalQuestions: 2,
+        questions: [
+          { question: "Mobile current question", answers: ["Yes", "No"], correctIndex: 0, explanation: "Yes is correct." },
+          { question: "Mobile next question", answers: ["A", "B", "C", "D"], correctIndex: 2, explanation: "C is correct." }
+        ]
+      };
+      mobileWin.renderRemoteState(mobileSequence);
+      assert(mobileWin.document.querySelector(".card.active .question-title").textContent === "Mobile current question",
+        "Mobile carousel should keep the active Firebase question centered.");
+      assert(mobileWin.document.querySelector(".card.next-1 .question-title").textContent === "Mobile next question",
+        "Mobile carousel should preview the next question.");
+      assert(mobileWin.document.querySelectorAll(".card.next-1 .option").length === 4 &&
+        !mobileWin.document.querySelector(".card.next-1 .option.correct"),
+      "The next question should preview its answers without revealing the correct answer.");
+      const mobileActiveBounds = mobileWin.document.querySelector(".card.active").getBoundingClientRect();
+      const mobileNextBounds = mobileWin.document.querySelector(".card.next-1").getBoundingClientRect();
+      assert(mobileNextBounds.left > mobileActiveBounds.left &&
+        mobileNextBounds.left < mobileActiveBounds.right,
+      "The next card should peek from the side of the active card.");
+      assert(mobileWin.document.querySelector(".card.next-1 .timer-pill").textContent === "⏱ 10s",
+        "The next question preview should use the Firebase quiz duration.");
+
+      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset") - 13500;
+      mobileWin.renderRemoteState(mobileSequence);
+      assert(mobileWin.document.querySelector(".card.active .option.correct") &&
+        mobileWin.document.querySelector(".card.active .explanation-text").textContent === "Yes is correct." &&
+        mobileWin.document.querySelector(".card.active .explanation-label").textContent === "💡 Explicação",
+      "Mobile carousel should reveal the Firebase answer and explanation after the timer.");
       document.getElementById("result").textContent = "All quiz carousel overlay tests passed.";
     } catch (error) {
       document.getElementById("result").textContent = "FAILED: " + error.message;
