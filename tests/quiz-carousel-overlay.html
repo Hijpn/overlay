@@ -4,6 +4,8 @@
 <pre id="result">Running...</pre>
 <iframe id="pc" title="PC carousel overlay" width="1280" height="720"></iframe>
 <iframe id="mobile" title="Mobile carousel overlay" width="390" height="844"></iframe>
+<iframe id="mobile-landscape" title="Mobile carousel in a desktop window" width="1366" height="768"
+  style="position: fixed; left: -2000px; top: 0;"></iframe>
 <script>
   function assert(condition, message) {
     if (!condition) throw new Error(message);
@@ -29,14 +31,32 @@
       mobileFrame.onerror = reject;
       mobileFrame.src = "../quiz-mobile-overlay-carousel.html";
     });
+    const landscapeFrame = document.getElementById("mobile-landscape");
+    const landscapeWin = await new Promise(function (resolve, reject) {
+      landscapeFrame.onload = function () {
+        const innerFrame = landscapeFrame.contentDocument.querySelector("iframe");
+        if (innerFrame.contentDocument.readyState === "complete") resolve(innerFrame.contentWindow);
+        else {
+          innerFrame.onload = function () { resolve(innerFrame.contentWindow); };
+          innerFrame.onerror = reject;
+        }
+      };
+      landscapeFrame.onerror = reject;
+      landscapeFrame.src = "../quiz-mobile-overlay-carousel.html";
+    });
     if (win.firebase) {
-      ["quizOverlayState", "quizOverlaySettings/mobile", ".info/serverTimeOffset"].forEach(function (path) {
+      ["quizOverlayState", "quizOverlaySettings/mobile", "quizOverlaySettings/language", ".info/serverTimeOffset"].forEach(function (path) {
         win.firebase.database().ref(path).off();
       });
     }
     if (mobileWin.firebase) {
-      ["quizOverlayState", "quizOverlaySettings/mobile", ".info/serverTimeOffset"].forEach(function (path) {
+      ["quizOverlayState", "quizOverlaySettings/mobile", "quizOverlaySettings/language", ".info/serverTimeOffset"].forEach(function (path) {
         mobileWin.firebase.database().ref(path).off();
+      });
+    }
+    if (landscapeWin.firebase) {
+      ["quizOverlayState", "quizOverlaySettings/mobile", "quizOverlaySettings/language", ".info/serverTimeOffset"].forEach(function (path) {
+        landscapeWin.firebase.database().ref(path).off();
       });
     }
 
@@ -137,8 +157,11 @@
         mobileCountBounds.left < mobilePillBounds.left,
       "Mobile question count should stay on the left while the timer stays on the right.");
       const mobileOptionKey = mobileCard.querySelector(".option-key");
-      assert(mobileWin.getComputedStyle(mobileOptionKey, "::before").content.replace(/"/g, "") === "[",
-        "Mobile answers should use the bracketed labels from the supplied design.");
+      assert(mobileWin.getComputedStyle(mobileOptionKey, "::before").content !== '"["' &&
+        mobileWin.getComputedStyle(mobileOptionKey, "::after").content.replace(/"/g, "") === ".",
+      "Mobile answers should use labels such as A. without brackets.");
+      assert(mobileWin.getComputedStyle(mobileCard.querySelector(".question-title")).textAlign === "left",
+        "Mobile question text should be aligned to the left.");
       assert(mobileTimer.getBoundingClientRect().bottom <= mobileCard.querySelector(".question-title").getBoundingClientRect().top,
         "Mobile progress bar should appear above the question.");
       const mobileBounds = mobileCard.getBoundingClientRect();
@@ -190,8 +213,51 @@
       mobileWin.renderRemoteState(mobileSequence);
       assert(mobileWin.document.querySelector(".card.active .option.correct") &&
         mobileWin.document.querySelector(".card.active .explanation-text").textContent === "Yes is correct." &&
-        mobileWin.document.querySelector(".card.active .explanation-label").textContent === "💡 Explicação",
+        mobileWin.document.querySelector(".card.active .explanation-label").textContent === "💡 Explanation",
       "Mobile carousel should reveal the Firebase answer and explanation after the timer.");
+
+      const languageLabel = mobileWin.document.querySelector(".card.active .explanation-label");
+      [
+        { language: "pt", label: "💡 Explicação" },
+        { language: "en", label: "💡 Explanation" },
+        { language: "ja", label: "💡 解説" }
+      ].forEach(function (entry) {
+        mobileWin.applyOverlayLanguage({ val: function () { return entry.language; } });
+        assert(languageLabel.textContent === entry.label,
+          "Mobile explanation label should follow the selected " + entry.language + " language.");
+      });
+      mobileWin.renderRemoteState({
+        status: "active", question: "New question", answers: ["Yes", "No"],
+        correctIndex: 0, explanation: "Yes.", questionNumber: 1, totalQuestions: 1,
+        durationSeconds: 10, startedAt: mobileNow, endsAt: mobileNow + 10000
+      });
+      assert(mobileWin.document.querySelector(".card.active .explanation-label").textContent === "💡 解説",
+        "New mobile cards should use the currently selected overlay language.");
+
+      const landscapeNow = Date.now() + landscapeWin.eval("serverTimeOffset");
+      landscapeWin.renderRemoteState({
+        status: "active",
+        question: "次のうち、空港の地上走行中に管制官から指示された内容を正しく確認するために、操縦士が復唱すべき情報はどれですか？",
+        answers: [
+          "指示された経路、待機位置、および滑走路への進入許可",
+          "出発時刻と到着予定時刻、および巡航高度",
+          "乗客数、手荷物の重量、および燃料の搭載量",
+          "機内サービスの内容、座席配置、および搭乗案内"
+        ],
+        correctIndex: 0, explanation: "管制官の指示内容を正確に復唱します。",
+        questionNumber: 1, totalQuestions: 1, durationSeconds: 20,
+        startedAt: landscapeNow, endsAt: landscapeNow + 20000
+      });
+      const landscapeCard = landscapeWin.document.querySelector(".card.active");
+      const landscapeBounds = landscapeCard.getBoundingClientRect();
+      assert(Math.abs(parseFloat(landscapeWin.getComputedStyle(
+        landscapeWin.document.querySelector(".carousel-container")
+      ).width) - landscapeWin.innerHeight * 0.88) < 1,
+        "Mobile landscape layout should cap its width using the viewport height.");
+      assert(landscapeBounds.right <= landscapeWin.innerWidth &&
+        landscapeBounds.bottom <= landscapeWin.innerHeight &&
+        landscapeCard.scrollHeight <= landscapeCard.clientHeight + 1,
+      "Mobile landscape card should fit in the desktop viewport without an internal scrollbar.");
       document.getElementById("result").textContent = "All quiz carousel overlay tests passed.";
     } catch (error) {
       document.getElementById("result").textContent = "FAILED: " + error.message;

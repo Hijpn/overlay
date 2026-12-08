@@ -429,7 +429,7 @@
       font-size: 4.5vw;
       font-weight: bold;
       line-height: 1.3;
-      text-align: center;
+      text-align: left;
     }
 
     .mobile-carousel-layout .options-grid {
@@ -447,8 +447,7 @@
       text-align: left;
     }
 
-    .mobile-carousel-layout .option-key::before { content: "["; }
-    .mobile-carousel-layout .option-key::after { content: "]"; margin-right: 0.25em; }
+    .mobile-carousel-layout .option-key::after { content: "."; margin-right: 0.25em; }
 
     .mobile-carousel-layout .option.correct {
       border-color: var(--mobile-accent);
@@ -492,6 +491,96 @@
       color: var(--mobile-accent);
     }
 
+    @media (min-aspect-ratio: 1/1) {
+      .mobile-carousel-layout .carousel-container {
+        top: calc(50% + 6vmin);
+        width: min(100vw, 88vh);
+        height: min(115vw, 88vh);
+        container-type: inline-size;
+        perspective: 300cqw;
+      }
+
+      .mobile-carousel-layout .glow-background {
+        bottom: -12cqw;
+        height: 50cqw;
+        filter: blur(20cqw);
+      }
+
+      .mobile-carousel-layout .card {
+        padding: 4cqw;
+        border-width: 0.25cqw;
+        border-radius: 4cqw;
+      }
+
+      .mobile-carousel-layout .card.active {
+        box-shadow: 0 2.5cqw 10cqw rgba(var(--mobile-accent-rgb), 0.2),
+          inset 0 0 5cqw rgba(var(--mobile-accent-rgb), 0.05);
+      }
+
+      .mobile-carousel-layout .card.prev-1 {
+        filter: blur(0.5cqw);
+      }
+
+      .mobile-carousel-layout .card.prev-2 {
+        filter: blur(1cqw);
+      }
+
+      .mobile-carousel-layout .card.next-1 {
+        filter: blur(0.5cqw);
+      }
+
+      .mobile-carousel-layout .card-header {
+        gap: 2cqw;
+        margin-bottom: 2.25cqw;
+        padding-bottom: 2cqw;
+        border-bottom-width: 0.25cqw;
+      }
+
+      .mobile-carousel-layout .question-count { font-size: 3cqw; }
+
+      .mobile-carousel-layout .timer-pill {
+        min-width: 11cqw;
+        padding: 0.5cqw 1.75cqw;
+        border-width: 0.25cqw;
+        font-size: 2.5cqw;
+      }
+
+      .mobile-carousel-layout .timer { margin-bottom: 2cqw; }
+      .mobile-carousel-layout .timer-track { height: 0.5cqw; }
+      .mobile-carousel-layout .timer-fill { box-shadow: 0 0 1.5cqw rgba(var(--mobile-accent-rgb), 0.6); }
+
+      .mobile-carousel-layout .question-title {
+        margin-bottom: 2.5cqw;
+        font-size: 3.5cqw;
+      }
+
+      .mobile-carousel-layout .options-grid { gap: 1.5cqw; }
+
+      .mobile-carousel-layout .option {
+        padding: 1.75cqw 2cqw;
+        border-width: 0.25cqw;
+        border-radius: 1.5cqw;
+        font-size: 2.75cqw;
+      }
+
+      .mobile-carousel-layout .option.correct {
+        box-shadow: inset 0 0 2cqw rgba(var(--mobile-accent-rgb), 0.1);
+      }
+
+      .mobile-carousel-layout .explanation {
+        margin-top: 2.5cqw;
+        padding: 2cqw 2.5cqw;
+        border-left-width: 0.5cqw;
+        border-radius: 1.5cqw;
+        font-size: 2.5cqw;
+      }
+
+      .mobile-carousel-layout .explanation-label {
+        margin-bottom: 0.75cqw;
+        font-size: 2cqw;
+      }
+    }
+
     @media (max-width: 600px) {
       .carousel-container {
         bottom: 12px;
@@ -523,7 +612,9 @@
     const cardsWrapper = document.getElementById("cards-wrapper");
     const statusPanel = document.getElementById("carousel-status");
     const cardRecords = new Map();
+    const explanationLabels = { en: "Explanation", pt: "Explicação", ja: "解説" };
     let serverTimeOffset = 0;
+    let overlayLanguage = "en";
     let latestState = null;
     let sequenceState = null;
     let sequenceStartedAt = null;
@@ -560,6 +651,19 @@
       showStatus(text, true);
       if (error) console.error(text + ":", error);
       else if (state) console.error(text + ":", state);
+    }
+
+    function applyOverlayLanguage(snapshot) {
+      const language = snapshot.val() === null ? "en" : snapshot.val();
+      if (!Object.prototype.hasOwnProperty.call(explanationLabels, language)) {
+        console.error("Firebase returned an invalid overlay language:", language);
+        return;
+      }
+
+      overlayLanguage = language;
+      cardRecords.forEach(function (record) {
+        record.explanationLabel.textContent = "💡 " + explanationLabels[overlayLanguage];
+      });
     }
 
     function hideCarousel(clearHistory) {
@@ -612,7 +716,7 @@
       timerFill.className = "timer-fill";
       explanation.className = "explanation";
       explanationLabel.className = "explanation-label";
-      explanationLabel.textContent = "💡 Explicação";
+      explanationLabel.textContent = "💡 " + explanationLabels[overlayLanguage];
       explanationText.className = "explanation-text";
       explanation.append(explanationLabel, explanationText);
       header.append(badge, count, timerPill);
@@ -631,6 +735,7 @@
         timerTrack: timerTrack,
         timerFill: timerFill,
         explanation: explanation,
+        explanationLabel: explanationLabel,
         explanationText: explanationText
       };
     }
@@ -912,6 +1017,7 @@
 
     window.renderRemoteState = renderRemoteState;
     window.applyCarouselSettings = applyCarouselSettings;
+    window.applyOverlayLanguage = applyOverlayLanguage;
 
     window.setInterval(function () { renderFrame(false); }, 100);
 
@@ -936,6 +1042,9 @@
         });
         database.ref("quizOverlaySettings/mobile").on("value", applyCarouselSettings, function (error) {
           console.error("Firebase carousel position listener failed:", error);
+        });
+        database.ref("quizOverlaySettings/language").on("value", applyOverlayLanguage, function (error) {
+          console.error("Firebase overlay-language listener failed:", error);
         });
       } catch (error) {
         showError("COULD NOT CONNECT TO FIREBASE", null, error);
