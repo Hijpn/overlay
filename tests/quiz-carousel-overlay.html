@@ -112,8 +112,8 @@
       assert(mobileBounds.left >= 0 && mobileBounds.right <= mobileWin.innerWidth &&
         mobileBounds.top >= 0 && mobileBounds.bottom <= mobileWin.innerHeight - 50,
       "Mobile carousel card should fit in the viewport.");
-      assert(mobileBounds.height >= mobileWin.innerHeight * 0.8,
-        "Mobile carousel card should use the taller mobile layout.");
+      assert(mobileBounds.height < mobileWin.innerHeight * 0.75,
+        "Mobile carousel card should stay compact instead of filling the screen.");
       document.getElementById("result").textContent = "All quiz carousel overlay tests passed.";
     } catch (error) {
       document.getElementById("result").textContent = "FAILED: " + error.message;

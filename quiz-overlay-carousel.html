@@ -273,10 +273,10 @@
     .carousel-status.error { border-color: rgba(255, 130, 120, 0.7); color: #ffaaa3; }
 
     .mobile-carousel-layout .carousel-container {
-      bottom: calc(12px + 8vh);
-      width: calc(100vw - 20px);
-      height: min(82vh, calc(100vh - 24px));
-      min-height: min(260px, calc(100vh - 24px));
+      bottom: max(50px, 6vh);
+      width: min(88vw, 520px);
+      height: min(70vh, 600px);
+      min-height: 0;
     }
 
     .mobile-carousel-layout .card {
@@ -284,11 +284,17 @@
       border-radius: 15px;
     }
 
-    .mobile-carousel-layout .question-title { margin-bottom: 12px; font-size: clamp(18px, 5vw, 24px); }
+    .mobile-carousel-layout .card.active {
+      height: auto;
+      max-height: 100%;
+    }
+
+    .mobile-carousel-layout .question-title { margin-bottom: 10px; font-size: clamp(17px, 4.5vw, 22px); }
     .mobile-carousel-layout .options-grid { grid-template-columns: 1fr; gap: 7px; }
-    .mobile-carousel-layout .option { padding: 9px 11px; font-size: 14px; }
-    .mobile-carousel-layout .card.prev-1 { transform: translateY(-52px) scale(0.94) rotateX(7deg); }
-    .mobile-carousel-layout .card.prev-2 { transform: translateY(-92px) scale(0.88) rotateX(13deg); }
+    .mobile-carousel-layout .option { padding: 8px 10px; font-size: 13px; }
+    .mobile-carousel-layout .timer { margin-top: 12px; }
+    .mobile-carousel-layout .card.prev-1 { transform: translateY(-38px) scale(0.94) rotateX(7deg); }
+    .mobile-carousel-layout .card.prev-2 { transform: translateY(-68px) scale(0.88) rotateX(13deg); }
 
     @media (max-width: 600px) {
       .carousel-container {
