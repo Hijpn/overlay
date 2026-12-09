@@ -235,6 +235,22 @@
       color: #fff8f1;
       box-shadow: inset 0 0 0 1px var(--amber);
     }
+    .completion-text-settings { display: grid; gap: 12px; }
+    .completion-language-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .completion-language {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid rgba(102, 228, 230, 0.2);
+      border-radius: 6px;
+      background: rgba(8, 24, 31, 0.5);
+    }
+    .completion-language h3 { margin: 0; color: var(--cyan); font-size: 14px; }
 
     .action-button {
       min-height: 48px;
@@ -394,6 +410,41 @@
               <button class="action-button language-option" type="button" data-overlay-language="ja" aria-pressed="false" disabled>日本語</button>
             </div>
           </div>
+          <div class="full-width completion-text-settings">
+            <h3 class="section-heading">Quiz completion card text</h3>
+            <p class="appearance-feedback">Customize the title and message for each language. These settings sync to both carousel overlays.</p>
+            <div class="completion-language-grid">
+              <div class="completion-language">
+                <h3>English</h3>
+                <label for="completion-title-en">Title
+                  <input id="completion-title-en" type="text" maxlength="80" disabled>
+                </label>
+                <label for="completion-body-en">Message
+                  <textarea id="completion-body-en" maxlength="300" rows="3" disabled></textarea>
+                </label>
+              </div>
+              <div class="completion-language">
+                <h3>Português</h3>
+                <label for="completion-title-pt">Título
+                  <input id="completion-title-pt" type="text" maxlength="80" disabled>
+                </label>
+                <label for="completion-body-pt">Mensagem
+                  <textarea id="completion-body-pt" maxlength="300" rows="3" disabled></textarea>
+                </label>
+              </div>
+              <div class="completion-language">
+                <h3>日本語</h3>
+                <label for="completion-title-ja">タイトル
+                  <input id="completion-title-ja" type="text" maxlength="80" disabled>
+                </label>
+                <label for="completion-body-ja">メッセージ
+                  <textarea id="completion-body-ja" maxlength="300" rows="3" disabled></textarea>
+                </label>
+              </div>
+            </div>
+            <button class="action-button full-width" id="save-completion-text" type="button" disabled>Save completion text</button>
+            <p class="appearance-feedback" id="completion-text-feedback" role="status" aria-live="polite">Connect to Firebase to customize the completion card.</p>
+          </div>
           <label class="full-width" for="design-theme">Overlay design
             <select class="theme-select" id="design-theme" disabled>
               <option value="flight-deck">Flight Deck — current design</option>
@@ -546,6 +597,30 @@
     const overlayLanguageButtons = Array.prototype.slice.call(
       document.querySelectorAll("[data-overlay-language]")
     );
+    const completionTextDefaults = {
+      en: {
+        title: "QUIZ COMPLETE",
+        body: "Thank you for watching!\nIf you enjoyed it, please subscribe to the channel and leave a like!"
+      },
+      pt: {
+        title: "QUIZ CONCLUÍDO",
+        body: "Obrigado por assistir!\nSe gostou, inscreva-se no canal e deixe seu like!"
+      },
+      ja: {
+        title: "クイズ完了",
+        body: "ご視聴ありがとうございました\nよろしければ、チャンネル登録と高評価もよろしくお願いいたします！"
+      }
+    };
+    const completionTextLanguages = Object.keys(completionTextDefaults);
+    const completionTextFields = {};
+    completionTextLanguages.forEach(function (language) {
+      completionTextFields[language] = {
+        title: document.getElementById("completion-title-" + language),
+        body: document.getElementById("completion-body-" + language)
+      };
+    });
+    const saveCompletionTextButton = document.getElementById("save-completion-text");
+    const completionTextFeedback = document.getElementById("completion-text-feedback");
     const spacingSlider = document.getElementById("container-spacing");
     const spacingOutput = document.getElementById("container-spacing-output");
     const questionRadiusSlider = document.getElementById("question-radius");
@@ -578,6 +653,7 @@
     let databaseRef = null;
     let mobileSettingsRef = null;
     let languageSettingsRef = null;
+    let completionSettingsRef = null;
     let database = null;
     let currentQuiz = null;
     let remoteQuiz = null;
@@ -659,6 +735,81 @@
     overlayLanguageButtons.forEach(function (button) {
       button.addEventListener("click", saveOverlayLanguage);
     });
+
+    function renderCompletionTextSettings(snapshot) {
+      const settings = snapshot.val() === null ? {} : snapshot.val();
+      if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+        completionTextFeedback.textContent = "Firebase returned invalid completion-card settings.";
+        completionTextFeedback.className = "appearance-feedback error";
+        console.error("Invalid Firebase completion-card settings:", settings);
+        return;
+      }
+
+      const values = {};
+      for (let index = 0; index < completionTextLanguages.length; index += 1) {
+        const language = completionTextLanguages[index];
+        const storedEntry = settings[language];
+        const entry = storedEntry === undefined || storedEntry === null ? {} : storedEntry;
+        const title = Object.prototype.hasOwnProperty.call(entry, "title")
+          ? entry.title
+          : completionTextDefaults[language].title;
+        const body = Object.prototype.hasOwnProperty.call(entry, "body")
+          ? entry.body
+          : completionTextDefaults[language].body;
+        if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+            typeof title !== "string" || title.length > 80 ||
+            typeof body !== "string" || body.length > 300) {
+          completionTextFeedback.textContent = "Firebase returned invalid completion-card text.";
+          completionTextFeedback.className = "appearance-feedback error";
+          console.error("Invalid Firebase completion-card text:", language, entry);
+          return;
+        }
+        values[language] = { title: title, body: body };
+      }
+
+      completionTextLanguages.forEach(function (language) {
+        const fields = completionTextFields[language];
+        if (document.activeElement !== fields.title) fields.title.value = values[language].title;
+        if (document.activeElement !== fields.body) fields.body.value = values[language].body;
+      });
+      completionTextFeedback.textContent = "Completion card text is synced with both carousel overlays.";
+      completionTextFeedback.className = "appearance-feedback";
+    }
+
+    function saveCompletionTextSettings() {
+      if (!connected || !completionSettingsRef) {
+        completionTextFeedback.textContent = "Not connected to Firebase. Reconnect before saving completion text.";
+        completionTextFeedback.className = "appearance-feedback error";
+        return;
+      }
+
+      const values = {};
+      for (let index = 0; index < completionTextLanguages.length; index += 1) {
+        const language = completionTextLanguages[index];
+        const fields = completionTextFields[language];
+        const title = fields.title.value;
+        const body = fields.body.value;
+        if (title.length > 80 || body.length > 300) {
+          completionTextFeedback.textContent = "Keep titles within 80 characters and messages within 300 characters.";
+          completionTextFeedback.className = "appearance-feedback error";
+          return;
+        }
+        values[language] = { title: title, body: body };
+      }
+
+      completionTextFeedback.textContent = "Saving completion card text...";
+      completionTextFeedback.className = "appearance-feedback";
+      completionSettingsRef.set(values).then(function () {
+        completionTextFeedback.textContent = "Completion card text saved and synced to both carousel overlays.";
+        completionTextFeedback.className = "appearance-feedback success";
+      }).catch(function (error) {
+        console.error("Could not save completion-card text:", error);
+        completionTextFeedback.textContent = "Could not save completion text: " + error.message;
+        completionTextFeedback.className = "appearance-feedback error";
+      });
+    }
+
+    saveCompletionTextButton.addEventListener("click", saveCompletionTextSettings);
 
     function renderMobileSettings(snapshot) {
       const settings = snapshot.exists() ? snapshot.val() : {};
@@ -827,6 +978,7 @@
       revealButton.disabled = !connected || !currentQuiz || currentQuiz.status !== "active" ||
         (remoteQuiz && remoteQuiz.status === "sequence" && remoteQuiz.mode === "automatic");
       clearButton.disabled = !connected;
+      saveCompletionTextButton.disabled = !connected;
     }
 
     function setConnectionState(isConnected) {
@@ -1067,6 +1219,12 @@
           languageFeedback.textContent = "Could not read the overlay language: " + error.message;
           languageFeedback.className = "appearance-feedback error";
           console.error("Firebase overlay-language listener failed:", error);
+        });
+        completionSettingsRef = database.ref("quizOverlaySettings/completion");
+        completionSettingsRef.on("value", renderCompletionTextSettings, function (error) {
+          completionTextFeedback.textContent = "Could not read completion-card text: " + error.message;
+          completionTextFeedback.className = "appearance-feedback error";
+          console.error("Firebase completion-card settings listener failed:", error);
         });
       }, function (message) {
         setConnectionState(false);

@@ -277,6 +277,16 @@
           !message.textContent.includes(entry.hidden),
         "Mobile completion title and message should follow the selected " + entry.language + " language.");
       });
+      mobileWin.applyCompletionSettings({ val: function () {
+        return { ja: { title: "Ending", body: "My custom message\nSecond line" } };
+      } });
+      assert(completionCard.querySelector(".completion-title").textContent === "Ending" &&
+        completionCard.querySelector(".completion-message").textContent === "My custom message\nSecond line",
+      "Mobile completion should use saved custom title and message text.");
+      mobileWin.applyCompletionSettings({ val: function () { return null; } });
+      assert(completionCard.querySelector(".completion-title").textContent === "クイズ完了" &&
+        completionCard.querySelector(".completion-message").textContent.includes("ご視聴ありがとうございました"),
+      "Mobile completion should restore defaults when no custom text is saved.");
 
       const landscapeNow = Date.now() + landscapeWin.eval("serverTimeOffset");
       landscapeWin.renderRemoteState({

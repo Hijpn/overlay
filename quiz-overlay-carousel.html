@@ -671,6 +671,7 @@
     let sequenceStartedAt = null;
     let manualHistory = [];
     let completionRecord = null;
+    let completionOverrides = {};
     let lastFrameKey = "";
 
     function questionIsValid(question) {
@@ -727,7 +728,7 @@
         completionRecord.element.className = "card active completion-card";
         lastFrameKey = "completion";
       }
-      const message = completionMessages[overlayLanguage];
+      const message = completionOverrides[overlayLanguage] || completionMessages[overlayLanguage];
       completionRecord.title.textContent = message.title;
       completionRecord.message.lang = message.language;
       completionRecord.message.textContent = message.text;
@@ -752,6 +753,43 @@
       cardRecords.forEach(function (record) {
         record.explanationLabel.textContent = "💡 " + explanationLabels[overlayLanguage];
       });
+      if (completionRecord) showCompletion();
+    }
+
+    function applyCompletionSettings(snapshot) {
+      const settings = snapshot.val() === null ? {} : snapshot.val();
+      if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+        console.error("Firebase returned invalid quiz completion settings:", settings);
+        return;
+      }
+
+      const nextOverrides = {};
+      const languages = Object.keys(completionMessages);
+      for (let index = 0; index < languages.length; index += 1) {
+        const language = languages[index];
+        const saved = settings[language] === undefined || settings[language] === null
+          ? {}
+          : settings[language];
+        const title = Object.prototype.hasOwnProperty.call(saved, "title")
+          ? saved.title
+          : completionMessages[language].title;
+        const text = Object.prototype.hasOwnProperty.call(saved, "body")
+          ? saved.body
+          : completionMessages[language].text;
+        if (!saved || typeof saved !== "object" || Array.isArray(saved) ||
+            typeof title !== "string" || title.length > 80 ||
+            typeof text !== "string" || text.length > 300) {
+          console.error("Firebase returned invalid quiz completion text:", language, saved);
+          return;
+        }
+        nextOverrides[language] = {
+          title: title,
+          language: completionMessages[language].language,
+          text: text
+        };
+      }
+
+      completionOverrides = nextOverrides;
       if (completionRecord) showCompletion();
     }
 
@@ -1105,6 +1143,7 @@
     window.renderRemoteState = renderRemoteState;
     window.applyCarouselSettings = applyCarouselSettings;
     window.applyOverlayLanguage = applyOverlayLanguage;
+    window.applyCompletionSettings = applyCompletionSettings;
 
     window.setInterval(function () { renderFrame(false); }, 100);
 
@@ -1132,6 +1171,9 @@
         });
         database.ref("quizOverlaySettings/language").on("value", applyOverlayLanguage, function (error) {
           console.error("Firebase overlay-language listener failed:", error);
+        });
+        database.ref("quizOverlaySettings/completion").on("value", applyCompletionSettings, function (error) {
+          console.error("Firebase completion-text listener failed:", error);
         });
       } catch (error) {
         showError("COULD NOT CONNECT TO FIREBASE", null, error);
