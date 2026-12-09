@@ -246,13 +246,23 @@
       mobileWin.renderRemoteState(mobileSequence);
       const completionPanel = mobileWin.document.querySelector(".carousel-status.completion");
       assert(completionPanel && completionPanel.textContent.includes("ご視聴ありがとうございました") &&
-        completionPanel.textContent.includes("Thank you for watching") &&
-        completionPanel.textContent.includes("Obrigado por assistir"),
-      "Mobile completion should show the thank-you messages in Japanese, English, and Portuguese.");
+        !completionPanel.textContent.includes("Thank you for watching") &&
+        !completionPanel.textContent.includes("Obrigado por assistir"),
+      "Mobile completion should show only the selected Japanese thank-you message.");
       const completionBounds = completionPanel.getBoundingClientRect();
       assert(Math.abs((completionBounds.top + completionBounds.bottom) / 2 - mobileWin.innerHeight / 2) < 2 &&
         Math.abs((completionBounds.left + completionBounds.right) / 2 - mobileWin.innerWidth / 2) < 2,
       "Mobile completion message should be centered in the viewport.");
+      [
+        { language: "en", visible: "Thank you for watching", hidden: "ご視聴ありがとうございました" },
+        { language: "pt", visible: "Obrigado por assistir", hidden: "ご視聴ありがとうございました" },
+        { language: "ja", visible: "ご視聴ありがとうございました", hidden: "Thank you for watching" }
+      ].forEach(function (entry) {
+        mobileWin.applyOverlayLanguage({ val: function () { return entry.language; } });
+        const message = completionPanel.querySelector(".completion-message");
+        assert(message.textContent.includes(entry.visible) && !message.textContent.includes(entry.hidden),
+          "Mobile completion should switch to only the selected " + entry.language + " message.");
+      });
 
       const landscapeNow = Date.now() + landscapeWin.eval("serverTimeOffset");
       landscapeWin.renderRemoteState({

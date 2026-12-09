@@ -654,6 +654,20 @@
     const statusPanel = document.getElementById("carousel-status");
     const cardRecords = new Map();
     const explanationLabels = { en: "Explanation", pt: "Explicação", ja: "解説" };
+    const completionMessages = {
+      en: {
+        language: "en",
+        text: "Thank you for watching!\nIf you enjoyed it, please subscribe to the channel and leave a like!"
+      },
+      pt: {
+        language: "pt-BR",
+        text: "Obrigado por assistir!\nSe gostou, inscreva-se no canal e deixe seu like!"
+      },
+      ja: {
+        language: "ja",
+        text: "ご視聴ありがとうございました\nよろしければ、チャンネル登録と高評価もよろしくお願いいたします！"
+      }
+    };
     let serverTimeOffset = 0;
     let overlayLanguage = "en";
     let latestState = null;
@@ -690,40 +704,26 @@
 
     function showCompletion() {
       carousel.hidden = false;
-      if (lastFrameKey === "completion") return;
+      if (lastFrameKey !== "completion") {
+        carousel.classList.add("completion-screen");
+        statusPanel.replaceChildren();
+        statusPanel.className = "carousel-status completion";
+        const title = document.createElement("h1");
+        title.className = "completion-title";
+        title.textContent = "QUIZ COMPLETE";
+        statusPanel.appendChild(title);
 
-      carousel.classList.add("completion-screen");
-      statusPanel.replaceChildren();
-      statusPanel.className = "carousel-status completion";
-      const title = document.createElement("h1");
-      title.className = "completion-title";
-      title.textContent = "QUIZ COMPLETE";
-      statusPanel.appendChild(title);
-
-      [
-        {
-          language: "ja",
-          text: "ご視聴ありがとうございました\nよろしければ、チャンネル登録と高評価もよろしくお願いいたします！"
-        },
-        {
-          language: "en",
-          text: "Thank you for watching!\nIf you enjoyed it, please subscribe to the channel and leave a like!"
-        },
-        {
-          language: "pt-BR",
-          text: "Obrigado por assistir!\nSe gostou, inscreva-se no canal e deixe seu like!"
-        }
-      ].forEach(function (message) {
         const paragraph = document.createElement("p");
         paragraph.className = "completion-message";
-        paragraph.lang = message.language;
-        paragraph.textContent = message.text;
         statusPanel.appendChild(paragraph);
-      });
-
+        cardRecords.forEach(function (record) { record.element.className = "card hidden-card"; });
+        lastFrameKey = "completion";
+      }
+      const message = completionMessages[overlayLanguage];
+      const paragraph = statusPanel.querySelector(".completion-message");
+      paragraph.lang = message.language;
+      paragraph.textContent = message.text;
       statusPanel.hidden = false;
-      cardRecords.forEach(function (record) { record.element.className = "card hidden-card"; });
-      lastFrameKey = "completion";
     }
 
     function showError(text, state, error) {
@@ -745,6 +745,7 @@
       cardRecords.forEach(function (record) {
         record.explanationLabel.textContent = "💡 " + explanationLabels[overlayLanguage];
       });
+      if (statusPanel.classList.contains("completion")) showCompletion();
     }
 
     function hideCarousel(clearHistory) {
