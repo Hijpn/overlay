@@ -242,37 +242,40 @@
       assert(mobileWin.document.querySelector(".card.active .explanation-label").textContent === "💡 解説",
         "New mobile cards should use the currently selected overlay language.");
 
-      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset");
+      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset") - 23000;
       mobileWin.renderRemoteState(mobileSequence);
-      mobileWin.eval("serverTimeOffset += 25000");
+      mobileWin.eval("serverTimeOffset += 2000");
       mobileWin.renderRemoteState(mobileSequence);
-      const completionPanel = mobileWin.document.querySelector(".carousel-status.completion");
-      assert(completionPanel && completionPanel.textContent.includes("ご視聴ありがとうございました") &&
-        !completionPanel.textContent.includes("Thank you for watching") &&
-        !completionPanel.textContent.includes("Obrigado por assistir"),
-      "Mobile completion should show only the selected Japanese thank-you message.");
-      const completionAnimation = completionPanel.getAnimations().find(function (animation) {
+      const completionCard = mobileWin.document.querySelector(".card.active.completion-card");
+      assert(completionCard &&
+        completionCard.querySelector(".completion-title").textContent === "クイズ完了" &&
+        completionCard.querySelector(".completion-message").textContent.includes("ご視聴ありがとうございました") &&
+        !completionCard.textContent.includes("Thank you for watching") &&
+        !completionCard.textContent.includes("Obrigado por assistir"),
+      "Mobile completion should appear as a Japanese carousel card.");
+      const completionTransition = completionCard.getAnimations().find(function (animation) {
         return animation.playState === "running";
       });
-      assert(completionAnimation, "Mobile completion should animate into view.");
-      await completionAnimation.finished;
-      const completionBounds = completionPanel.getBoundingClientRect();
-      assert(Math.abs((completionBounds.top + completionBounds.bottom) / 2 - mobileWin.innerHeight / 2) < 2 &&
+      assert(completionTransition, "The completion card should transition into the carousel.");
+      await Promise.all(completionCard.getAnimations().map(function (animation) { return animation.finished; }));
+      const completionBounds = completionCard.getBoundingClientRect();
+      assert(Math.abs((completionBounds.top + completionBounds.bottom) / 2 -
+        (mobileWin.innerHeight / 2 + mobileWin.innerWidth * 0.06)) < 2 &&
         Math.abs((completionBounds.left + completionBounds.right) / 2 - mobileWin.innerWidth / 2) < 2,
-      "Mobile completion message should be centered in the viewport.");
-      const exitingCard = mobileWin.document.querySelector(".completion-screen .card");
-      assert(exitingCard && mobileWin.getComputedStyle(exitingCard).visibility === "visible" &&
-        Number(mobileWin.getComputedStyle(exitingCard).opacity) < 1,
-      "The last quiz card should fade out while the completion message fades in.");
+      "Mobile completion should use the same centered position as quiz cards.");
+      assert(mobileWin.document.querySelector(".card.prev-1"),
+        "The last quiz question should remain behind the completion card in the carousel.");
       [
-        { language: "en", visible: "Thank you for watching", hidden: "ご視聴ありがとうございました" },
-        { language: "pt", visible: "Obrigado por assistir", hidden: "ご視聴ありがとうございました" },
-        { language: "ja", visible: "ご視聴ありがとうございました", hidden: "Thank you for watching" }
+        { language: "en", title: "QUIZ COMPLETE", visible: "Thank you for watching", hidden: "ご視聴ありがとうございました" },
+        { language: "pt", title: "QUIZ CONCLUÍDO", visible: "Obrigado por assistir", hidden: "ご視聴ありがとうございました" },
+        { language: "ja", title: "クイズ完了", visible: "ご視聴ありがとうございました", hidden: "Thank you for watching" }
       ].forEach(function (entry) {
         mobileWin.applyOverlayLanguage({ val: function () { return entry.language; } });
-        const message = completionPanel.querySelector(".completion-message");
-        assert(message.textContent.includes(entry.visible) && !message.textContent.includes(entry.hidden),
-          "Mobile completion should switch to only the selected " + entry.language + " message.");
+        const title = completionCard.querySelector(".completion-title");
+        const message = completionCard.querySelector(".completion-message");
+        assert(title.textContent === entry.title && message.textContent.includes(entry.visible) &&
+          !message.textContent.includes(entry.hidden),
+        "Mobile completion title and message should follow the selected " + entry.language + " language.");
       });
 
       const landscapeNow = Date.now() + landscapeWin.eval("serverTimeOffset");
