@@ -282,6 +282,7 @@
 
     .mobile-carousel-layout {
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color-scheme: normal;
     }
 
     .mobile-carousel-layout body { align-items: center; }
@@ -512,7 +513,7 @@
       max-width: 32ch;
       margin: 0;
       color: #fff;
-      font-size: clamp(16px, 4.2vw, 22px);
+      font-size: calc(clamp(16px, 4.2vw, 22px) * var(--completion-message-scale, 1));
       font-weight: 600;
       line-height: 1.55;
       white-space: pre-line;
@@ -753,7 +754,7 @@
       cardRecords.forEach(function (record) {
         record.explanationLabel.textContent = "💡 " + explanationLabels[overlayLanguage];
       });
-      if (completionRecord) showCompletion();
+      if (lastFrameKey === "completion") showCompletion();
     }
 
     function applyCompletionSettings(snapshot) {
@@ -790,7 +791,7 @@
       }
 
       completionOverrides = nextOverrides;
-      if (completionRecord) showCompletion();
+      if (lastFrameKey === "completion") showCompletion();
     }
 
     function hideCarousel(clearHistory) {
@@ -1117,6 +1118,9 @@
       const accentColor = Object.prototype.hasOwnProperty.call(settings, "accentColor")
         ? settings.accentColor
         : "#39FF14";
+      const completionMessageSize = Object.prototype.hasOwnProperty.call(settings, "completionMessageSize")
+        ? settings.completionMessageSize
+        : 100;
       if (!Number.isInteger(offset) || offset < -25 || offset > 25) {
         console.error("Firebase returned an invalid carousel vertical offset:", offset);
         return;
@@ -1129,6 +1133,10 @@
         console.error("Firebase returned an invalid mobile accent HEX color:", accentColor);
         return;
       }
+      if (!Number.isInteger(completionMessageSize) || completionMessageSize < 100 || completionMessageSize > 250) {
+        console.error("Firebase returned an invalid completion message size:", completionMessageSize);
+        return;
+      }
 
       const backgroundRgb = hexColorRgb(cardBackgroundColor);
       const accentRgb = hexColorRgb(accentColor);
@@ -1136,6 +1144,7 @@
       document.documentElement.style.setProperty("--mobile-card-background-rgb", backgroundRgb.join(", "));
       document.documentElement.style.setProperty("--mobile-accent", accentColor);
       document.documentElement.style.setProperty("--mobile-accent-rgb", accentRgb.join(", "));
+      document.documentElement.style.setProperty("--completion-message-scale", completionMessageSize / 100);
       document.documentElement.style.setProperty("--mobile-accent-end",
         accentColor.toLowerCase() === "#39ff14" ? "#00ffaa" : lightenHexColor(accentRgb));
     }

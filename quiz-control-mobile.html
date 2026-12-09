@@ -413,6 +413,10 @@
           <div class="full-width completion-text-settings">
             <h3 class="section-heading">Quiz completion card text</h3>
             <p class="appearance-feedback">Customize the title and message for each language. These settings sync to both carousel overlays.</p>
+            <label for="completion-message-size">Completion message size (mobile carousel)
+              <output class="range-output" id="completion-message-size-output" for="completion-message-size">100%</output>
+              <input id="completion-message-size" type="range" min="100" max="250" step="5" value="100" disabled>
+            </label>
             <div class="completion-language-grid">
               <div class="completion-language">
                 <h3>English</h3>
@@ -585,6 +589,8 @@
     const answerSecondsInput = document.getElementById("answer-seconds");
     const verticalPositionSlider = document.getElementById("vertical-position");
     const verticalPositionOutput = document.getElementById("vertical-position-output");
+    const completionMessageSizeSlider = document.getElementById("completion-message-size");
+    const completionMessageSizeOutput = document.getElementById("completion-message-size-output");
     const mobileCardBackgroundInput = document.getElementById("mobile-card-background-hex");
     const mobileAccentInput = document.getElementById("mobile-accent-hex");
     const designThemeSelect = document.getElementById("design-theme");
@@ -668,6 +674,7 @@
 
     function updateAppearanceOutputs() {
       const offset = Number(verticalPositionSlider.value);
+      completionMessageSizeOutput.textContent = completionMessageSizeSlider.value + "%";
       verticalPositionOutput.textContent = offset === 0
         ? "Centered"
         : Math.abs(offset) + "% " + (offset < 0 ? "up" : "down");
@@ -835,6 +842,9 @@
       const answerRadius = Object.prototype.hasOwnProperty.call(settings, "answerRadius") ? settings.answerRadius : 0;
       const questionSize = Object.prototype.hasOwnProperty.call(settings, "questionSize") ? settings.questionSize : 0;
       const answerSize = Object.prototype.hasOwnProperty.call(settings, "answerSize") ? settings.answerSize : 0;
+      const completionMessageSize = Object.prototype.hasOwnProperty.call(settings, "completionMessageSize")
+        ? settings.completionMessageSize
+        : 100;
       const cardBackgroundColor = Object.prototype.hasOwnProperty.call(settings, "cardBackgroundColor")
         ? settings.cardBackgroundColor
         : "#0F0F0F";
@@ -848,6 +858,7 @@
           !Number.isInteger(answerRadius) || answerRadius < -1 || answerRadius > 100 ||
           !Number.isInteger(questionSize) || questionSize < 0 || questionSize > 80 ||
           !Number.isInteger(answerSize) || answerSize < 0 || answerSize > 80 ||
+          !Number.isInteger(completionMessageSize) || completionMessageSize < 100 || completionMessageSize > 250 ||
           typeof cardBackgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(cardBackgroundColor) ||
           typeof accentColor !== "string" || !/^#[0-9a-f]{6}$/i.test(accentColor) ||
           !mobileThemes.includes(designTheme)) {
@@ -864,6 +875,7 @@
       answerRadiusSlider.value = String(Math.max(0, answerRadius));
       questionTextSizeSlider.value = String(questionSize);
       answerTextSizeSlider.value = String(answerSize);
+      completionMessageSizeSlider.value = String(completionMessageSize);
       if (document.activeElement !== mobileCardBackgroundInput) {
         mobileCardBackgroundInput.value = cardBackgroundColor.toUpperCase();
       }
@@ -935,6 +947,7 @@
     });
 
     verticalPositionSlider.addEventListener("input", updateAppearanceOutputs);
+    completionMessageSizeSlider.addEventListener("input", updateAppearanceOutputs);
     explanationSizeSlider.addEventListener("input", updateAppearanceOutputs);
     questionTextSizeSlider.addEventListener("input", updateAppearanceOutputs);
     answerTextSizeSlider.addEventListener("input", updateAppearanceOutputs);
@@ -943,6 +956,9 @@
     answerRadiusSlider.addEventListener("input", updateAppearanceOutputs);
     verticalPositionSlider.addEventListener("change", function () {
       saveMobileSetting("verticalOffset", verticalPositionSlider);
+    });
+    completionMessageSizeSlider.addEventListener("change", function () {
+      saveMobileSetting("completionMessageSize", completionMessageSizeSlider);
     });
     explanationSizeSlider.addEventListener("change", function () {
       saveMobileSetting("explanationSize", explanationSizeSlider);
@@ -995,6 +1011,7 @@
           : "Connected. Syncing the timer clock...")
         : "Reconnecting... Check your internet connection and Firebase permissions.";
       verticalPositionSlider.disabled = !connected;
+      completionMessageSizeSlider.disabled = !connected;
       mobileCardBackgroundInput.disabled = !connected;
       mobileAccentInput.disabled = !connected;
       explanationSizeSlider.disabled = !connected;
