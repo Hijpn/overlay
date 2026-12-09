@@ -242,6 +242,18 @@
       assert(mobileWin.document.querySelector(".card.active .explanation-label").textContent === "💡 解説",
         "New mobile cards should use the currently selected overlay language.");
 
+      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset") - 25000;
+      mobileWin.renderRemoteState(mobileSequence);
+      const completionPanel = mobileWin.document.querySelector(".carousel-status.completion");
+      assert(completionPanel && completionPanel.textContent.includes("ご視聴ありがとうございました") &&
+        completionPanel.textContent.includes("Thank you for watching") &&
+        completionPanel.textContent.includes("Obrigado por assistir"),
+      "Mobile completion should show the thank-you messages in Japanese, English, and Portuguese.");
+      const completionBounds = completionPanel.getBoundingClientRect();
+      assert(Math.abs((completionBounds.top + completionBounds.bottom) / 2 - mobileWin.innerHeight / 2) < 2 &&
+        Math.abs((completionBounds.left + completionBounds.right) / 2 - mobileWin.innerWidth / 2) < 2,
+      "Mobile completion message should be centered in the viewport.");
+
       const landscapeNow = Date.now() + landscapeWin.eval("serverTimeOffset");
       landscapeWin.renderRemoteState({
         status: "active",

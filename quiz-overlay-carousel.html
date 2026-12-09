@@ -491,6 +491,47 @@
       color: var(--mobile-accent);
     }
 
+    .mobile-carousel-layout .carousel-container.completion-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      transform: none;
+      perspective: none;
+    }
+
+    .mobile-carousel-layout .carousel-status.completion {
+      top: 50%;
+      right: auto;
+      bottom: auto;
+      left: 50%;
+      width: min(92vw, 680px);
+      padding: clamp(20px, 5vw, 36px);
+      border-color: rgba(var(--mobile-accent-rgb), 0.5);
+      border-radius: 20px;
+      background: rgba(var(--mobile-card-background-rgb), 0.92);
+      color: #fff;
+      letter-spacing: normal;
+      transform: translate(-50%, -50%);
+    }
+
+    .completion-title {
+      margin: 0;
+      color: var(--mobile-accent);
+      font-size: clamp(20px, 5vw, 30px);
+      letter-spacing: 0.12em;
+    }
+
+    .completion-message {
+      margin: 18px 0 0;
+      font-size: clamp(14px, 3.8vw, 19px);
+      font-weight: 600;
+      line-height: 1.55;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
     @media (min-aspect-ratio: 1/1) {
       .mobile-carousel-layout .carousel-container {
         top: calc(50% + 6vmin);
@@ -638,11 +679,51 @@
 
     function showStatus(text, isError) {
       carousel.hidden = false;
+      carousel.classList.remove("completion-screen");
+      statusPanel.classList.remove("completion");
       statusPanel.textContent = text;
       statusPanel.classList.toggle("error", Boolean(isError));
       statusPanel.hidden = false;
       cardRecords.forEach(function (record) { record.element.className = "card hidden-card"; });
       lastFrameKey = "status:" + text;
+    }
+
+    function showCompletion() {
+      carousel.hidden = false;
+      if (lastFrameKey === "completion") return;
+
+      carousel.classList.add("completion-screen");
+      statusPanel.replaceChildren();
+      statusPanel.className = "carousel-status completion";
+      const title = document.createElement("h1");
+      title.className = "completion-title";
+      title.textContent = "QUIZ COMPLETE";
+      statusPanel.appendChild(title);
+
+      [
+        {
+          language: "ja",
+          text: "ご視聴ありがとうございました\nよろしければ、チャンネル登録と高評価もよろしくお願いいたします！"
+        },
+        {
+          language: "en",
+          text: "Thank you for watching!\nIf you enjoyed it, please subscribe to the channel and leave a like!"
+        },
+        {
+          language: "pt-BR",
+          text: "Obrigado por assistir!\nSe gostou, inscreva-se no canal e deixe seu like!"
+        }
+      ].forEach(function (message) {
+        const paragraph = document.createElement("p");
+        paragraph.className = "completion-message";
+        paragraph.lang = message.language;
+        paragraph.textContent = message.text;
+        statusPanel.appendChild(paragraph);
+      });
+
+      statusPanel.hidden = false;
+      cardRecords.forEach(function (record) { record.element.className = "card hidden-card"; });
+      lastFrameKey = "completion";
     }
 
     function showError(text, state, error) {
@@ -816,6 +897,8 @@
         ":" + activeKey + ":" + phase.status;
       if (force || renderKey !== lastFrameKey) {
         carousel.hidden = false;
+        carousel.classList.remove("completion-screen");
+        statusPanel.classList.remove("completion");
         statusPanel.hidden = true;
         cardRecords.forEach(function (record) { record.element.className = "card hidden-card"; });
 
@@ -874,7 +957,8 @@
         return;
       }
       if (phase.status === "complete") {
-        showStatus("QUIZ COMPLETE", false);
+        if (document.documentElement.classList.contains("mobile-carousel-layout")) showCompletion();
+        else showStatus("QUIZ COMPLETE", false);
         return;
       }
 
