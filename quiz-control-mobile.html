@@ -979,6 +979,10 @@
         (remoteQuiz && remoteQuiz.status === "sequence" && remoteQuiz.mode === "automatic");
       clearButton.disabled = !connected;
       saveCompletionTextButton.disabled = !connected;
+      completionTextLanguages.forEach(function (language) {
+        completionTextFields[language].title.disabled = !connected;
+        completionTextFields[language].body.disabled = !connected;
+      });
     }
 
     function setConnectionState(isConnected) {
