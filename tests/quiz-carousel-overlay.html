@@ -242,17 +242,28 @@
       assert(mobileWin.document.querySelector(".card.active .explanation-label").textContent === "💡 解説",
         "New mobile cards should use the currently selected overlay language.");
 
-      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset") - 25000;
+      mobileSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset");
+      mobileWin.renderRemoteState(mobileSequence);
+      mobileWin.eval("serverTimeOffset += 25000");
       mobileWin.renderRemoteState(mobileSequence);
       const completionPanel = mobileWin.document.querySelector(".carousel-status.completion");
       assert(completionPanel && completionPanel.textContent.includes("ご視聴ありがとうございました") &&
         !completionPanel.textContent.includes("Thank you for watching") &&
         !completionPanel.textContent.includes("Obrigado por assistir"),
       "Mobile completion should show only the selected Japanese thank-you message.");
+      const completionAnimation = completionPanel.getAnimations().find(function (animation) {
+        return animation.playState === "running";
+      });
+      assert(completionAnimation, "Mobile completion should animate into view.");
+      await completionAnimation.finished;
       const completionBounds = completionPanel.getBoundingClientRect();
       assert(Math.abs((completionBounds.top + completionBounds.bottom) / 2 - mobileWin.innerHeight / 2) < 2 &&
         Math.abs((completionBounds.left + completionBounds.right) / 2 - mobileWin.innerWidth / 2) < 2,
       "Mobile completion message should be centered in the viewport.");
+      const exitingCard = mobileWin.document.querySelector(".completion-screen .card");
+      assert(exitingCard && mobileWin.getComputedStyle(exitingCard).visibility === "visible" &&
+        Number(mobileWin.getComputedStyle(exitingCard).opacity) < 1,
+      "The last quiz card should fade out while the completion message fades in.");
       [
         { language: "en", visible: "Thank you for watching", hidden: "ご視聴ありがとうございました" },
         { language: "pt", visible: "Obrigado por assistir", hidden: "ご視聴ありがとうございました" },
