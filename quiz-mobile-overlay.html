@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <link rel="stylesheet" href="quiz-colors.css?v=20261127-4">
   <script src="quiz-airline.js?v=20261203-1"></script>
-  <script src="quiz-sequence.js?v=20261208-1"></script>
+  <script src="quiz-sequence.js?v=20261224-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -707,7 +707,7 @@
 
       const durationSeconds = Number(state.durationSeconds);
       const endsAt = Number(state.endsAt);
-      if ((state.status !== "active" && state.status !== "revealed") ||
+      if ((state.status !== "reading" && state.status !== "active" && state.status !== "revealed") ||
           typeof state.question !== "string" ||
           !Array.isArray(state.answers) ||
           (state.answers.length !== 2 && state.answers.length !== 4) ||
@@ -734,7 +734,7 @@
       feedbackExplanation.textContent = "";
       questionElement.hidden = false;
       waitingElement.hidden = true;
-      timerElement.hidden = false;
+      timerElement.hidden = state.status === "reading";
       timerTrack.dataset.revealed = state.status === "revealed" ? "true" : "false";
       timedOutMessage = false;
       timerLabelMode = state.status === "revealed" ? "answer" : "countdown";
@@ -749,6 +749,14 @@
         : "LIVE QUESTION";
 
       renderAnswers(currentQuiz, state.status === "revealed");
+      if (state.status === "reading") {
+        feedbackElement.hidden = true;
+        feedbackLabel.textContent = "";
+        feedbackExplanation.textContent = "";
+        positionQuizCard();
+        return;
+      }
+
       if (state.status === "revealed") {
         updateTimer(0, durationSeconds);
         feedbackElement.hidden = false;

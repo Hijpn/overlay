@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <link rel="stylesheet" href="quiz-colors.css?v=20261127-4">
   <script src="quiz-airline.js?v=20261203-1"></script>
-  <script src="quiz-sequence.js?v=20261208-1"></script>
+  <script src="quiz-sequence.js?v=20261224-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -923,7 +923,7 @@
 
       const durationSeconds = Number(state.durationSeconds);
       const endsAt = Number(state.endsAt);
-      if ((state.status !== "active" && state.status !== "revealed") ||
+      if ((state.status !== "reading" && state.status !== "active" && state.status !== "revealed") ||
           typeof state.question !== "string" ||
           !Array.isArray(state.answers) ||
           (state.answers.length !== 2 && state.answers.length !== 4) ||
@@ -960,9 +960,20 @@
         : "LIVE QUESTION";
 
       const remaining = Math.max(0, (endsAt - (Date.now() + serverTimeOffset)) / 1000);
-      updateTimer(remaining, durationSeconds);
       renderAnswers(currentQuiz, state.status === "revealed");
 
+      if (state.status === "reading") {
+        timerValue.textContent = "--";
+        timerFill.style.transform = "scaleX(1)";
+        timerTrack.setAttribute("aria-valuemax", String(durationSeconds));
+        timerTrack.setAttribute("aria-valuenow", String(durationSeconds));
+        localizedStatus = null;
+        timedOutMessage = false;
+        quizStatus.textContent = "";
+        return;
+      }
+
+      updateTimer(remaining, durationSeconds);
       if (state.status === "revealed") {
         timedOutMessage = false;
         feedbackElement.textContent = currentQuiz.explanation;

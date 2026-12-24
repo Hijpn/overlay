@@ -20,6 +20,8 @@
     }
     try {
       expect(QuizSequence.resolve(sequence, 100000).status === "active", "First question starts immediately.");
+      expect(QuizSequence.resolve(sequence, 99999).status === "active",
+        "Sequences without a reading pause preserve the existing start behavior.");
       expect(QuizSequence.resolve(sequence, 100000).question === "First?", "First question is shown at sequence start.");
       expect(QuizSequence.resolve(sequence, 105000).questionNumber === 2,
         "Selected question number is preserved in the answer phase.");
@@ -27,12 +29,28 @@
       expect(QuizSequence.resolve(sequence, 106999).question === "First?", "Answer remains visible for configured duration.");
       expect(QuizSequence.resolve(sequence, 107000).question === "Second?", "Next question begins on time.");
       expect(QuizSequence.resolve(sequence, 114000).status === "complete", "Sequence completes after last answer.");
+      const withReadingPause = Object.assign({}, sequence, { readingSeconds: 3 });
+      expect(QuizSequence.resolve(withReadingPause, 100000).status === "reading",
+        "Question is displayed before its answer timer starts.");
+      expect(QuizSequence.resolve(withReadingPause, 102999).status === "reading",
+        "Reading pause lasts for the configured time.");
+      expect(QuizSequence.resolve(withReadingPause, 103000).status === "active",
+        "Answer timer starts when the reading pause ends.");
+      expect(QuizSequence.resolve(withReadingPause, 108000).status === "revealed",
+        "Answer is revealed after the full answer time.");
+      expect(QuizSequence.resolve(withReadingPause, 110000).question === "Second?" &&
+        QuizSequence.resolve(withReadingPause, 110000).status === "reading",
+      "Next question begins its own reading pause automatically.");
+      expect(QuizSequence.resolve(withReadingPause, 120000).status === "complete",
+        "Sequence completes after the final answer display.");
       const manual = Object.assign({}, sequence, { mode: "manual", questions: [first] });
       expect(QuizSequence.resolve(manual, 200000).status === "revealed", "Manual answer stays revealed.");
       const twoAnswers = Object.assign({}, sequence, {
         questions: [Object.assign({}, first, { answers: ["Yes", "No"], correctIndex: 1 })]
       });
       expect(QuizSequence.resolve(twoAnswers, 100000).status === "active", "Two-answer questions are valid.");
+      expect(QuizSequence.resolve(Object.assign({}, sequence, { readingSeconds: 121 }), 100000) === null,
+        "Reading pause above the limit is rejected.");
       const threeAnswers = Object.assign({}, sequence, {
         questions: [Object.assign({}, first, { answers: ["A", "B", "C"] })]
       });

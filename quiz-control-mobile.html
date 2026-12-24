@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
   <script src="quiz-library.js?v=20261207-2"></script>
-  <script src="quiz-sequence.js?v=20261208-1"></script>
+  <script src="quiz-sequence.js?v=20261224-1"></script>
   <script src="quiz-airline.js?v=20261203-1"></script>
   <script src="quiz-auth.js?v=20261127-1"></script>
   <style>
@@ -558,6 +558,9 @@
         <label for="answer-seconds">Seconds to show the answer (automatic)
           <input id="answer-seconds" type="number" min="1" max="120" value="5">
         </label>
+        <label for="reading-seconds">Seconds to show each question before the answer timer (automatic)
+          <input id="reading-seconds" type="number" min="0" max="120" value="0">
+        </label>
         <p class="feedback">Automatic starts at the selected saved question and continues to the end, even if this control is closed. In manual mode, use Clear overlay to clear the current quiz.</p>
         <label for="duration">
           <span class="range-heading">
@@ -587,6 +590,7 @@
     const durationOutput = document.getElementById("duration-output");
     const quizMode = document.getElementById("quiz-mode");
     const answerSecondsInput = document.getElementById("answer-seconds");
+    const readingSecondsInput = document.getElementById("reading-seconds");
     const verticalPositionSlider = document.getElementById("vertical-position");
     const verticalPositionOutput = document.getElementById("vertical-position-output");
     const completionMessageSizeSlider = document.getElementById("completion-message-size");
@@ -1045,6 +1049,9 @@
         liveSummary.textContent = "No question is live. Publish a question to start.";
       } else if (state.status === "active") {
         liveSummary.textContent = "Question " + (state.questionNumber || "") + " is live. The timer is running.";
+      } else if (state.status === "reading") {
+        liveSummary.textContent = "Question " + (state.questionNumber || "") +
+          " is on screen. The answer timer will start after the reading pause.";
       } else if (state.status === "revealed") {
         liveSummary.textContent = "The answer is revealed. Publish the next question when ready.";
       } else if (state.status === "complete") {
@@ -1137,6 +1144,12 @@
           setFeedback("Answer display time must be between 1 and 120 seconds.", "error");
           return;
         }
+        const readingSeconds = Number(readingSecondsInput.value);
+        if (readingSecondsInput.value.trim() === "" ||
+            !Number.isInteger(readingSeconds) || readingSeconds < 0 || readingSeconds > 120) {
+          setFeedback("Reading pause must be between 0 and 120 seconds.", "error");
+          return;
+        }
         let sequence;
         try {
           sequence = quizLibrary.getSequence();
@@ -1149,7 +1162,8 @@
           mode: quizMode.value,
           startedAt: startedAt,
           durationSeconds: durationSeconds,
-          answerSeconds: answerSeconds
+          answerSeconds: answerSeconds,
+          readingSeconds: readingSeconds
         });
       }
 

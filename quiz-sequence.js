@@ -15,6 +15,8 @@ const QuizSequence = (function () {
       Number.isFinite(sequence.startedAt) &&
       Number.isInteger(sequence.durationSeconds) && sequence.durationSeconds >= 5 && sequence.durationSeconds <= 120 &&
       Number.isInteger(sequence.answerSeconds) && sequence.answerSeconds >= 1 && sequence.answerSeconds <= 120 &&
+      (sequence.readingSeconds === undefined ||
+        (Number.isInteger(sequence.readingSeconds) && sequence.readingSeconds >= 0 && sequence.readingSeconds <= 120)) &&
       Number.isInteger(sequence.firstNumber) && sequence.firstNumber >= 1 &&
       Number.isInteger(sequence.totalQuestions) && sequence.totalQuestions >= sequence.firstNumber &&
       Array.isArray(sequence.questions) && sequence.questions.length > 0 &&
@@ -26,17 +28,21 @@ const QuizSequence = (function () {
   function resolve(sequence, now) {
     if (!validate(sequence) || !Number.isFinite(now)) return null;
     const elapsed = Math.max(0, now - sequence.startedAt);
+    const readingSeconds = sequence.readingSeconds || 0;
+    const readingDuration = readingSeconds * 1000;
     const duration = sequence.durationSeconds * 1000;
-    const cycle = duration + sequence.answerSeconds * 1000;
+    const cycle = readingDuration + duration + sequence.answerSeconds * 1000;
     const index = sequence.mode === "automatic" ? Math.floor(elapsed / cycle) : 0;
     if (index >= sequence.questions.length) return { status: "complete" };
-    const startedAt = sequence.startedAt + index * cycle;
+    const questionStartedAt = sequence.startedAt + index * cycle;
+    const startedAt = questionStartedAt + readingDuration;
     const endsAt = startedAt + duration;
     return Object.assign({}, sequence.questions[index], {
-      status: now >= endsAt ? "revealed" : "active",
+      status: readingSeconds > 0 && now < startedAt ? "reading" : now >= endsAt ? "revealed" : "active",
       questionNumber: sequence.firstNumber + index,
       totalQuestions: sequence.totalQuestions,
       durationSeconds: sequence.durationSeconds,
+      readingStartedAt: questionStartedAt,
       startedAt: startedAt,
       endsAt: endsAt
     });

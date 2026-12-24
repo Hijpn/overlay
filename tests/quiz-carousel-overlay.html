@@ -77,6 +77,21 @@
     };
 
     try {
+      const readingSequence = Object.assign({}, sequence, {
+        startedAt: now,
+        readingSeconds: 2
+      });
+      win.renderRemoteState(readingSequence);
+      assert(win.document.querySelector(".card.active .question-title").textContent === "Two choices?" &&
+        win.document.querySelector(".card.active .timer").hidden &&
+        win.document.querySelector(".card.active .timer-pill").textContent === "",
+      "Carousel should show the question without a countdown during the reading pause.");
+      readingSequence.startedAt = now - 2000;
+      win.renderRemoteState(readingSequence);
+      assert(!win.document.querySelector(".card.active .timer").hidden &&
+        win.document.querySelector(".card.active .timer-pill").textContent === "⏱ 5s",
+      "Carousel countdown should appear after the reading pause.");
+
       win.renderRemoteState(sequence);
       assert(!win.document.getElementById("carousel-container").hidden, "Carousel should appear for an active sequence.");
       assert(win.document.querySelector(".card.prev-1 .question-title").textContent === "Two choices?", "Previous question should appear behind the active card.");
@@ -199,6 +214,20 @@
           { question: "Mobile next question", answers: ["A", "B", "C", "D"], correctIndex: 2, explanation: "C is correct." }
         ]
       };
+      const mobileReadingSequence = Object.assign({}, mobileSequence, {
+        startedAt: mobileWin.eval("Date.now() + serverTimeOffset"),
+        readingSeconds: 2
+      });
+      mobileWin.renderRemoteState(mobileReadingSequence);
+      assert(mobileWin.document.querySelector(".card.active .timer").hidden &&
+        mobileWin.document.querySelector(".card.active .timer-pill").textContent === "",
+      "Mobile carousel should not show a countdown during the reading pause.");
+      mobileReadingSequence.startedAt = mobileWin.eval("Date.now() + serverTimeOffset") - 2000;
+      mobileWin.renderRemoteState(mobileReadingSequence);
+      assert(!mobileWin.document.querySelector(".card.active .timer").hidden &&
+        mobileWin.document.querySelector(".card.active .timer-pill").textContent === "⏱ 10s",
+      "Mobile carousel countdown should appear after the reading pause.");
+
       mobileWin.renderRemoteState(mobileSequence);
       assert(mobileWin.document.querySelector(".card.active .question-title").textContent === "Mobile current question",
         "Mobile carousel should keep the active Firebase question centered.");

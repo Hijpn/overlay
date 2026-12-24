@@ -12,7 +12,7 @@
   </script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
-  <script src="quiz-sequence.js?v=20261208-1"></script>
+  <script src="quiz-sequence.js?v=20261224-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -872,7 +872,7 @@
       record.count.textContent = "Q" + entry.questionNumber + "/" + entry.totalQuestions;
       record.timerPill.textContent = entry.revealed
         ? "ANSWER"
-        : "⏱ " + Number(entry.durationSeconds) + "s";
+        : status === "reading" ? "" : "⏱ " + Number(entry.durationSeconds) + "s";
       record.timerPill.classList.remove("danger");
       record.title.textContent = entry.question;
       record.options.replaceChildren();
@@ -889,7 +889,7 @@
         record.options.appendChild(option);
       });
       const mobileLayout = document.documentElement.classList.contains("mobile-carousel-layout");
-      record.timer.hidden = !active && !mobileLayout;
+      record.timer.hidden = status === "reading" || (!active && !mobileLayout);
       record.explanation.hidden = !entry.revealed || !entry.explanation;
       record.explanationText.textContent = entry.explanation;
       if (!active && mobileLayout) {
@@ -906,6 +906,12 @@
         record.timerTrack.setAttribute("aria-valuenow", "0");
         record.timerFill.style.transform = "scaleX(0)";
       }
+      if (active && status === "reading") {
+        record.timerValue.textContent = "--";
+        record.timerTrack.setAttribute("aria-valuemax", String(entry.durationSeconds));
+        record.timerTrack.setAttribute("aria-valuenow", String(entry.durationSeconds));
+        record.timerFill.style.transform = "scaleX(1)";
+      }
     }
 
     function ensureCard(key) {
@@ -914,7 +920,7 @@
     }
 
     function updateTimer(record, endsAt, durationSeconds, status, now) {
-      if (!record || status === "revealed") return;
+      if (!record || status === "revealed" || status === "reading") return;
       const remaining = Math.max(0, (endsAt - now) / 1000);
       const progress = Math.max(0, Math.min(1, remaining / durationSeconds));
       const seconds = Math.ceil(remaining);

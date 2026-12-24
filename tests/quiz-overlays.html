@@ -38,7 +38,7 @@
       const now = Date.now() + win.eval("serverTimeOffset");
       const sequence = {
         status: "sequence", mode: "automatic", startedAt: now,
-        durationSeconds: 5, answerSeconds: 2, firstNumber: 1, totalQuestions: 1,
+        durationSeconds: 5, answerSeconds: 2, readingSeconds: 3, firstNumber: 1, totalQuestions: 1,
         questions: [{
           question: "Qual é o aeroporto internacional mais movimentado do mundo?",
           answers: ["Aeroporto de Atlanta", "Aeroporto internacional de Tóquio",
@@ -51,7 +51,23 @@
       win.renderRemoteState(sequence);
       assert(!card.hidden && !intro &&
         win.document.getElementById("question").textContent === sequence.questions[0].question,
-      "The first question should appear immediately without a pre-quiz countdown.");
+      "The question should appear immediately during its reading pause.");
+      if (index === 0) {
+        assert(win.document.getElementById("timer-value").textContent === "--",
+          "Desktop overlay should not start its timer during the reading pause.");
+      } else {
+        assert(win.document.getElementById("timer").hidden,
+          "Mobile overlay should hide its timer during the reading pause.");
+      }
+      sequence.startedAt = now - 3000;
+      win.renderRemoteState(sequence);
+      if (index === 0) {
+        assert(win.document.getElementById("timer-value").textContent !== "--",
+          "Desktop countdown should become visible after the reading pause.");
+      } else {
+        assert(!win.document.getElementById("timer").hidden,
+          "Mobile countdown should become visible after the reading pause.");
+      }
       if (index === 1) {
         win.applyRemoteMobileSettings({ val: function () {
           return { questionSize: 43, answerSize: 35, spacing: 43, verticalOffset: -6 };
