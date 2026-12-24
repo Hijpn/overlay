@@ -785,8 +785,9 @@
       cardRecords.forEach(function (record) {
         record.explanationLabel.textContent = "💡 " + explanationLabels[overlayLanguage];
       });
-      fitActiveCard();
       if (lastFrameKey === "completion") showCompletion();
+      else if (latestState) renderFrame(true);
+      fitActiveCard();
     }
 
     function applyCompletionSettings(snapshot) {
@@ -901,9 +902,10 @@
     }
 
     function renderCard(record, entry, active, status) {
+      const answerLabel = overlayLanguage === "pt" ? "RESPOSTA" : "ANSWER";
       record.count.textContent = "Q" + entry.questionNumber + "/" + entry.totalQuestions;
       record.timerPill.textContent = entry.revealed
-        ? "ANSWER"
+        ? answerLabel
         : status === "reading" ? "" : "⏱ " + Number(entry.durationSeconds) + "s";
       record.timerPill.classList.remove("danger");
       record.title.textContent = entry.question;
@@ -933,8 +935,8 @@
         record.timerFill.style.transform = "scaleX(" + (entry.revealed ? 0 : 1) + ")";
       }
       if (active && status === "revealed") {
-        record.timerValue.textContent = "ANSWER";
-        record.timerPill.textContent = "ANSWER";
+        record.timerValue.textContent = answerLabel;
+        record.timerPill.textContent = answerLabel;
         record.timerTrack.setAttribute("aria-valuenow", "0");
         record.timerFill.style.transform = "scaleX(0)";
       }

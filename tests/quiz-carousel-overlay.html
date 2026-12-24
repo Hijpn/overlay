@@ -110,6 +110,13 @@
       win.renderRemoteState(sequence);
       assert(win.document.querySelector(".card.active .option.correct"), "Correct option should highlight when revealed.");
       assert(win.document.querySelector(".card.active .explanation-text").textContent === "The answer is yes.", "Explanation should show when revealed.");
+      win.applyOverlayLanguage({ val: function () { return "pt"; } });
+      assert(win.document.querySelector(".card.active .timer-value").textContent === "RESPOSTA" &&
+        win.document.querySelector(".card.active .timer-pill").textContent === "RESPOSTA",
+      "PC carousel should translate the revealed answer when the language changes.");
+      win.applyOverlayLanguage({ val: function () { return "en"; } });
+      assert(win.document.querySelector(".card.active .timer-value").textContent === "ANSWER",
+        "PC carousel should restore the English answer label.");
 
       win.applyCarouselSettings({ val: function () {
         return { verticalOffset: 6, cardBackgroundColor: "#123456", accentColor: "#AABBCC" };
@@ -276,13 +283,15 @@
 
       const languageLabel = mobileWin.document.querySelector(".card.active .explanation-label");
       [
-        { language: "pt", label: "💡 Explicação" },
-        { language: "en", label: "💡 Explanation" },
-        { language: "ja", label: "💡 解説" }
+        { language: "pt", label: "💡 Explicação", answer: "RESPOSTA" },
+        { language: "en", label: "💡 Explanation", answer: "ANSWER" },
+        { language: "ja", label: "💡 解説", answer: "ANSWER" }
       ].forEach(function (entry) {
         mobileWin.applyOverlayLanguage({ val: function () { return entry.language; } });
         assert(languageLabel.textContent === entry.label,
           "Mobile explanation label should follow the selected " + entry.language + " language.");
+        assert(mobileWin.document.querySelector(".card.active .timer-pill").textContent === entry.answer,
+          "Mobile answer label should follow the selected " + entry.language + " language.");
       });
       mobileWin.renderRemoteState({
         status: "active", question: "New question", answers: ["Yes", "No"],
