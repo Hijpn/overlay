@@ -488,7 +488,14 @@
           <label for="mobile-accent-hex">Carousel outline and glow HEX
             <input id="mobile-accent-hex" type="text" value="#39FF14" maxlength="7" placeholder="#39FF14" autocomplete="off" spellcheck="false" disabled>
           </label>
-          <p class="appearance-feedback full-width">These colors apply only to the mobile carousel. Use #RRGGBB. Clear either field to restore its default. The green #39FF14 is the default accent for the outline, glow, timer, progress bar, and correct answer. Card background keeps its 85% opacity. Values save on Enter or when you leave the field.</p>
+          <label for="mobile-card-opacity">
+            <span class="range-heading">
+              <span>Carousel card background opacity</span>
+              <output class="range-output" id="mobile-card-opacity-output" for="mobile-card-opacity">85%</output>
+            </span>
+            <input id="mobile-card-opacity" type="range" min="0" max="100" step="1" value="85" disabled>
+          </label>
+          <p class="appearance-feedback full-width">These settings apply only to the mobile carousel. Use #RRGGBB for colors; clear either color field to restore its default. The green #39FF14 is the default accent for the outline, glow, timer, progress bar, and correct answer. Color values save on Enter or when you leave the field. Set background opacity to 100% for a solid card.</p>
           <label for="vertical-position">
             <span class="range-heading">
               <span>Move overlay up or down</span>
@@ -597,6 +604,8 @@
     const completionMessageSizeOutput = document.getElementById("completion-message-size-output");
     const mobileCardBackgroundInput = document.getElementById("mobile-card-background-hex");
     const mobileAccentInput = document.getElementById("mobile-accent-hex");
+    const mobileCardOpacitySlider = document.getElementById("mobile-card-opacity");
+    const mobileCardOpacityOutput = document.getElementById("mobile-card-opacity-output");
     const designThemeSelect = document.getElementById("design-theme");
     const explanationSizeSlider = document.getElementById("explanation-size");
     const explanationSizeOutput = document.getElementById("explanation-size-output");
@@ -678,6 +687,7 @@
 
     function updateAppearanceOutputs() {
       const offset = Number(verticalPositionSlider.value);
+      mobileCardOpacityOutput.textContent = mobileCardOpacitySlider.value + "%";
       completionMessageSizeOutput.textContent = completionMessageSizeSlider.value + "%";
       verticalPositionOutput.textContent = offset === 0
         ? "Centered"
@@ -852,6 +862,9 @@
       const cardBackgroundColor = Object.prototype.hasOwnProperty.call(settings, "cardBackgroundColor")
         ? settings.cardBackgroundColor
         : "#0F0F0F";
+      const cardBackgroundOpacity = Object.prototype.hasOwnProperty.call(settings, "cardBackgroundOpacity")
+        ? settings.cardBackgroundOpacity
+        : 85;
       const accentColor = Object.prototype.hasOwnProperty.call(settings, "accentColor")
         ? settings.accentColor
         : "#39FF14";
@@ -863,6 +876,7 @@
           !Number.isInteger(questionSize) || questionSize < 0 || questionSize > 80 ||
           !Number.isInteger(answerSize) || answerSize < 0 || answerSize > 80 ||
           !Number.isInteger(completionMessageSize) || completionMessageSize < 100 || completionMessageSize > 250 ||
+          !Number.isInteger(cardBackgroundOpacity) || cardBackgroundOpacity < 0 || cardBackgroundOpacity > 100 ||
           typeof cardBackgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(cardBackgroundColor) ||
           typeof accentColor !== "string" || !/^#[0-9a-f]{6}$/i.test(accentColor) ||
           !mobileThemes.includes(designTheme)) {
@@ -880,6 +894,7 @@
       questionTextSizeSlider.value = String(questionSize);
       answerTextSizeSlider.value = String(answerSize);
       completionMessageSizeSlider.value = String(completionMessageSize);
+      mobileCardOpacitySlider.value = String(cardBackgroundOpacity);
       if (document.activeElement !== mobileCardBackgroundInput) {
         mobileCardBackgroundInput.value = cardBackgroundColor.toUpperCase();
       }
@@ -951,6 +966,7 @@
     });
 
     verticalPositionSlider.addEventListener("input", updateAppearanceOutputs);
+    mobileCardOpacitySlider.addEventListener("input", updateAppearanceOutputs);
     completionMessageSizeSlider.addEventListener("input", updateAppearanceOutputs);
     explanationSizeSlider.addEventListener("input", updateAppearanceOutputs);
     questionTextSizeSlider.addEventListener("input", updateAppearanceOutputs);
@@ -960,6 +976,9 @@
     answerRadiusSlider.addEventListener("input", updateAppearanceOutputs);
     verticalPositionSlider.addEventListener("change", function () {
       saveMobileSetting("verticalOffset", verticalPositionSlider);
+    });
+    mobileCardOpacitySlider.addEventListener("change", function () {
+      saveMobileSetting("cardBackgroundOpacity", mobileCardOpacitySlider);
     });
     completionMessageSizeSlider.addEventListener("change", function () {
       saveMobileSetting("completionMessageSize", completionMessageSizeSlider);
@@ -1018,6 +1037,7 @@
       completionMessageSizeSlider.disabled = !connected;
       mobileCardBackgroundInput.disabled = !connected;
       mobileAccentInput.disabled = !connected;
+      mobileCardOpacitySlider.disabled = !connected;
       explanationSizeSlider.disabled = !connected;
       questionTextSizeSlider.disabled = !connected;
       answerTextSizeSlider.disabled = !connected;

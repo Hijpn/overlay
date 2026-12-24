@@ -169,6 +169,26 @@
       assert(mobileWin.getComputedStyle(mobileCard).backgroundColor === "rgba(18, 52, 86, 0.85)" &&
         mobileWin.getComputedStyle(mobileCard).borderColor === "rgb(170, 187, 204)",
       "Mobile HEX settings should change the card fill and active outline.");
+      mobileCard.style.transition = "none";
+      mobileWin.applyCarouselSettings({ val: function () {
+        return { cardBackgroundColor: "#123456", accentColor: "#AABBCC", cardBackgroundOpacity: 100 };
+      } });
+      assert(mobileWin.getComputedStyle(mobileCard).backgroundColor === "rgb(18, 52, 86)",
+        "A 100% opacity setting should make the mobile card background solid.");
+      mobileWin.applyCarouselSettings({ val: function () {
+        return { cardBackgroundColor: "#123456", accentColor: "#AABBCC", cardBackgroundOpacity: 0 };
+      } });
+      assert(mobileWin.getComputedStyle(mobileCard).backgroundColor === "rgba(18, 52, 86, 0)",
+        "A 0% opacity setting should make the mobile card background transparent.");
+      mobileWin.applyCarouselSettings({ val: function () {
+        return { cardBackgroundColor: "#123456", accentColor: "#AABBCC", cardBackgroundOpacity: 101 };
+      } });
+      assert(mobileWin.getComputedStyle(mobileCard).backgroundColor === "rgba(18, 52, 86, 0)",
+        "Out-of-range opacity must not change the current appearance.");
+      mobileWin.applyCarouselSettings({ val: function () {
+        return { cardBackgroundColor: "#123456", accentColor: "#AABBCC" };
+      } });
+      mobileCard.style.transition = "";
       assert(mobileWin.getComputedStyle(mobileOptions).gridTemplateColumns.split(" ").length === 1,
         "Mobile answers should use a single column.");
       const mobileTimer = mobileCard.querySelector(".timer");
