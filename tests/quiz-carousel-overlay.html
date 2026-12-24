@@ -393,6 +393,64 @@
         landscapeBounds.bottom <= landscapeWin.innerHeight &&
         landscapeCard.scrollHeight <= landscapeCard.clientHeight + 1,
       "Mobile landscape card should fit in the desktop viewport without an internal scrollbar.");
+
+      [mobileWin, landscapeWin].forEach(function (overlay) {
+        const time = Date.now() + overlay.eval("serverTimeOffset");
+        const question = {
+          status: "revealed", question: "Which airport?", answers: ["Atlanta", "Tokyo", "Dubai", "London"],
+          correctIndex: 0, explanation: "Atlanta.", questionNumber: 1, totalQuestions: 1,
+          durationSeconds: 20, startedAt: time, endsAt: time + 20000
+        };
+        overlay.renderRemoteState(question);
+        overlay.applyCarouselSettings({ val: function () { return {}; } });
+        const card = overlay.document.querySelector(".card.active");
+        function fontSize(selector) {
+          return parseFloat(overlay.getComputedStyle(card.querySelector(selector)).fontSize);
+        }
+        const questionSize = fontSize(".question-title");
+        const answerSize = fontSize(".option");
+        const keySize = fontSize(".option-key");
+        const explanationSize = fontSize(".explanation");
+        overlay.applyCarouselSettings({ val: function () { return { carouselQuestionSize: 150 }; } });
+        assert(Math.abs(fontSize(".question-title") / questionSize - 1.5) < 0.01 &&
+          Math.abs(fontSize(".option") - answerSize) < 0.01,
+        "Question size should increase independently.");
+        overlay.applyCarouselSettings({ val: function () { return { carouselAnswerSize: 150 }; } });
+        assert(Math.abs(fontSize(".option") / answerSize - 1.5) < 0.01 &&
+          Math.abs(fontSize(".option-key") / keySize - 1.5) < 0.01 &&
+          Math.abs(fontSize(".question-title") - questionSize) < 0.01,
+        "Answer size should increase both the option letters and their text independently.");
+        overlay.applyCarouselSettings({ val: function () { return { carouselExplanationSize: 150 }; } });
+        assert(Math.abs(fontSize(".explanation") / explanationSize - 1.5) < 0.01,
+          "Explanation size should increase independently.");
+        overlay.applyCarouselSettings({ val: function () { return { carouselExplanationSize: 301 }; } });
+        assert(Math.abs(fontSize(".explanation") / explanationSize - 1.5) < 0.01,
+          "Invalid text sizes must not change the overlay.");
+
+        overlay.applyCarouselSettings({ val: function () {
+          return { carouselQuestionSize: 200, carouselAnswerSize: 200, carouselExplanationSize: 200 };
+        } });
+        overlay.renderRemoteState(Object.assign({}, question, {
+          startedAt: time + 1,
+          question: "Qual é o aeroporto internacional mais movimentado do mundo e como funcionam as conexões ".repeat(2),
+          answers: [
+            "Primeira alternativa sobre aeroportos e voos internacionais",
+            "Segunda alternativa sobre aeroportos e voos internacionais",
+            "Terceira alternativa sobre aeroportos e voos internacionais",
+            "Quarta alternativa sobre aeroportos e voos internacionais"
+          ],
+          explanation: "Esta explicação inclui mais detalhes sobre as conexões internacionais e os passageiros.".repeat(2)
+        }));
+        const longCard = overlay.document.querySelector(".card.active");
+        assert(longCard.scrollHeight <= longCard.clientHeight + 1 &&
+          Number(longCard.style.getPropertyValue("--card-fit-scale")) > 0 &&
+          Number(longCard.style.getPropertyValue("--card-fit-scale")) < 1,
+        "Long content should fit automatically when enlarged in portrait and landscape.");
+        overlay.applyCarouselSettings({ val: function () { return {}; } });
+        assert(!longCard.style.getPropertyValue("--card-fit-scale") &&
+          !overlay.document.documentElement.classList.contains("custom-carousel-text-size"),
+        "Removing custom sizes should restore the original layout.");
+      });
       document.getElementById("result").textContent = "All quiz carousel overlay tests passed.";
     } catch (error) {
       document.getElementById("result").textContent = "FAILED: " + error.message;

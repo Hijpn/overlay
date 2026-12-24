@@ -496,6 +496,28 @@
             <input id="mobile-card-opacity" type="range" min="0" max="100" step="1" value="85" disabled>
           </label>
           <p class="appearance-feedback full-width">These settings apply only to the mobile carousel. Use #RRGGBB for colors; clear either color field to restore its default. The green #39FF14 is the default accent for the outline, glow, timer, progress bar, and correct answer. Color values save on Enter or when you leave the field. Set background opacity to 100% for a solid card.</p>
+          <label for="carousel-question-size">
+            <span class="range-heading">
+              <span>Carousel question text size</span>
+              <output class="range-output" id="carousel-question-size-output" for="carousel-question-size">100%</output>
+            </span>
+            <input id="carousel-question-size" type="range" min="100" max="300" step="5" value="100" disabled>
+          </label>
+          <label for="carousel-answer-size">
+            <span class="range-heading">
+              <span>Carousel answer text size (A, B, C, D)</span>
+              <output class="range-output" id="carousel-answer-size-output" for="carousel-answer-size">100%</output>
+            </span>
+            <input id="carousel-answer-size" type="range" min="100" max="300" step="5" value="100" disabled>
+          </label>
+          <label for="carousel-explanation-size">
+            <span class="range-heading">
+              <span>Carousel explanation text size</span>
+              <output class="range-output" id="carousel-explanation-size-output" for="carousel-explanation-size">100%</output>
+            </span>
+            <input id="carousel-explanation-size" type="range" min="100" max="300" step="5" value="100" disabled>
+          </label>
+          <p class="appearance-feedback full-width">These three sizes apply only to the mobile carousel. The card expands and reduces text as needed to fit the screen. Extremely long text may still require scrolling.</p>
           <label for="vertical-position">
             <span class="range-heading">
               <span>Move overlay up or down</span>
@@ -606,6 +628,11 @@
     const mobileAccentInput = document.getElementById("mobile-accent-hex");
     const mobileCardOpacitySlider = document.getElementById("mobile-card-opacity");
     const mobileCardOpacityOutput = document.getElementById("mobile-card-opacity-output");
+    const carouselTextSizes = [
+      { key: "carouselQuestionSize", slider: document.getElementById("carousel-question-size"), output: document.getElementById("carousel-question-size-output") },
+      { key: "carouselAnswerSize", slider: document.getElementById("carousel-answer-size"), output: document.getElementById("carousel-answer-size-output") },
+      { key: "carouselExplanationSize", slider: document.getElementById("carousel-explanation-size"), output: document.getElementById("carousel-explanation-size-output") }
+    ];
     const designThemeSelect = document.getElementById("design-theme");
     const explanationSizeSlider = document.getElementById("explanation-size");
     const explanationSizeOutput = document.getElementById("explanation-size-output");
@@ -688,6 +715,9 @@
     function updateAppearanceOutputs() {
       const offset = Number(verticalPositionSlider.value);
       mobileCardOpacityOutput.textContent = mobileCardOpacitySlider.value + "%";
+      carouselTextSizes.forEach(function (setting) {
+        setting.output.textContent = setting.slider.value + "%";
+      });
       completionMessageSizeOutput.textContent = completionMessageSizeSlider.value + "%";
       verticalPositionOutput.textContent = offset === 0
         ? "Centered"
@@ -868,6 +898,9 @@
       const accentColor = Object.prototype.hasOwnProperty.call(settings, "accentColor")
         ? settings.accentColor
         : "#39FF14";
+      const carouselSizes = carouselTextSizes.map(function (setting) {
+        return Object.prototype.hasOwnProperty.call(settings, setting.key) ? settings[setting.key] : 100;
+      });
       if (!Number.isInteger(offset) || offset < -25 || offset > 25 ||
           !Number.isInteger(explanationSize) || explanationSize < 18 || explanationSize > 48 ||
           !Number.isInteger(spacing) || spacing < -30 || spacing > 60 ||
@@ -877,6 +910,7 @@
           !Number.isInteger(answerSize) || answerSize < 0 || answerSize > 80 ||
           !Number.isInteger(completionMessageSize) || completionMessageSize < 100 || completionMessageSize > 250 ||
           !Number.isInteger(cardBackgroundOpacity) || cardBackgroundOpacity < 0 || cardBackgroundOpacity > 100 ||
+          !carouselSizes.every(function (size) { return Number.isInteger(size) && size >= 100 && size <= 300; }) ||
           typeof cardBackgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(cardBackgroundColor) ||
           typeof accentColor !== "string" || !/^#[0-9a-f]{6}$/i.test(accentColor) ||
           !mobileThemes.includes(designTheme)) {
@@ -895,6 +929,9 @@
       answerTextSizeSlider.value = String(answerSize);
       completionMessageSizeSlider.value = String(completionMessageSize);
       mobileCardOpacitySlider.value = String(cardBackgroundOpacity);
+      carouselTextSizes.forEach(function (setting, index) {
+        setting.slider.value = String(carouselSizes[index]);
+      });
       if (document.activeElement !== mobileCardBackgroundInput) {
         mobileCardBackgroundInput.value = cardBackgroundColor.toUpperCase();
       }
@@ -963,6 +1000,12 @@
     });
     mobileAccentInput.addEventListener("change", function () {
       saveMobileColorSetting("accentColor", mobileAccentInput);
+    });
+    carouselTextSizes.forEach(function (setting) {
+      setting.slider.addEventListener("input", updateAppearanceOutputs);
+      setting.slider.addEventListener("change", function () {
+        saveMobileSetting(setting.key, setting.slider);
+      });
     });
 
     verticalPositionSlider.addEventListener("input", updateAppearanceOutputs);
@@ -1038,6 +1081,9 @@
       mobileCardBackgroundInput.disabled = !connected;
       mobileAccentInput.disabled = !connected;
       mobileCardOpacitySlider.disabled = !connected;
+      carouselTextSizes.forEach(function (setting) {
+        setting.slider.disabled = !connected;
+      });
       explanationSizeSlider.disabled = !connected;
       questionTextSizeSlider.disabled = !connected;
       answerTextSizeSlider.disabled = !connected;
