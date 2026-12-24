@@ -400,7 +400,11 @@
       font: bold 2.75vw monospace;
       text-align: center;
       white-space: nowrap;
-      transition: all 0.3s;
+      transition: border-color 0.3s, background-color 0.3s, color 0.3s, box-shadow 0.3s;
+    }
+
+    .mobile-carousel-layout .timer-pill.countdown {
+      font-size: calc(2.75vw * var(--carousel-timer-scale, 1.5));
     }
 
     .mobile-carousel-layout .timer-pill.danger {
@@ -584,6 +588,10 @@
         padding: 0.5cqw 1.75cqw;
         border-width: 0.25cqw;
         font-size: 2.5cqw;
+      }
+
+      .mobile-carousel-layout .timer-pill.countdown {
+        font-size: calc(2.5cqw * var(--carousel-timer-scale, 1.5));
       }
 
       .mobile-carousel-layout .timer { margin-bottom: 2cqw; }
@@ -946,6 +954,7 @@
         record.timerTrack.setAttribute("aria-valuenow", String(entry.durationSeconds));
         record.timerFill.style.transform = "scaleX(1)";
       }
+      record.timerPill.classList.toggle("countdown", record.timerPill.textContent.startsWith("⏱"));
     }
 
     function ensureCard(key) {
@@ -1165,8 +1174,9 @@
       const completionMessageSize = Object.prototype.hasOwnProperty.call(settings, "completionMessageSize")
         ? settings.completionMessageSize
         : 100;
-      const textSizes = ["carouselQuestionSize", "carouselAnswerSize", "carouselExplanationSize"].map(function (key) {
-        return Object.prototype.hasOwnProperty.call(settings, key) ? settings[key] : 100;
+      const textSizes = ["carouselQuestionSize", "carouselAnswerSize", "carouselExplanationSize", "carouselTimerSize"].map(function (key) {
+        return Object.prototype.hasOwnProperty.call(settings, key)
+          ? settings[key] : key === "carouselTimerSize" ? 150 : 100;
       });
       if (!Number.isInteger(offset) || offset < -25 || offset > 25) {
         console.error("Firebase returned an invalid carousel vertical offset:", offset);
@@ -1204,9 +1214,9 @@
       document.documentElement.style.setProperty("--carousel-question-scale", textSizes[0] / 100);
       document.documentElement.style.setProperty("--carousel-answer-scale", textSizes[1] / 100);
       document.documentElement.style.setProperty("--carousel-explanation-scale", textSizes[2] / 100);
-      document.documentElement.classList.toggle("custom-carousel-text-size", textSizes.some(function (size) {
-        return size > 100;
-      }));
+      document.documentElement.style.setProperty("--carousel-timer-scale", textSizes[3] / 100);
+      document.documentElement.classList.toggle("custom-carousel-text-size",
+        textSizes.slice(0, 3).some(function (size) { return size > 100; }) || textSizes[3] > 150);
       document.documentElement.style.setProperty("--mobile-accent-end",
         accentColor.toLowerCase() === "#39ff14" ? "#00ffaa" : lightenHexColor(accentRgb));
       fitActiveCard();

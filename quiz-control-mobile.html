@@ -517,7 +517,14 @@
             </span>
             <input id="carousel-explanation-size" type="range" min="100" max="300" step="5" value="100" disabled>
           </label>
-          <p class="appearance-feedback full-width">These three sizes apply only to the mobile carousel. The card expands and reduces text as needed to fit the screen. Extremely long text may still require scrolling.</p>
+          <label for="carousel-timer-size">
+            <span class="range-heading">
+              <span>Carousel timer number size</span>
+              <output class="range-output" id="carousel-timer-size-output" for="carousel-timer-size">150%</output>
+            </span>
+            <input id="carousel-timer-size" type="range" min="100" max="300" step="5" value="150" disabled>
+          </label>
+          <p class="appearance-feedback full-width">These sizes apply only to the mobile carousel. The card expands and reduces question and answer text as needed to fit the screen. Extremely long text may still require scrolling.</p>
           <label for="vertical-position">
             <span class="range-heading">
               <span>Move overlay up or down</span>
@@ -631,7 +638,8 @@
     const carouselTextSizes = [
       { key: "carouselQuestionSize", slider: document.getElementById("carousel-question-size"), output: document.getElementById("carousel-question-size-output") },
       { key: "carouselAnswerSize", slider: document.getElementById("carousel-answer-size"), output: document.getElementById("carousel-answer-size-output") },
-      { key: "carouselExplanationSize", slider: document.getElementById("carousel-explanation-size"), output: document.getElementById("carousel-explanation-size-output") }
+      { key: "carouselExplanationSize", slider: document.getElementById("carousel-explanation-size"), output: document.getElementById("carousel-explanation-size-output") },
+      { key: "carouselTimerSize", slider: document.getElementById("carousel-timer-size"), output: document.getElementById("carousel-timer-size-output") }
     ];
     const designThemeSelect = document.getElementById("design-theme");
     const explanationSizeSlider = document.getElementById("explanation-size");
@@ -899,7 +907,8 @@
         ? settings.accentColor
         : "#39FF14";
       const carouselSizes = carouselTextSizes.map(function (setting) {
-        return Object.prototype.hasOwnProperty.call(settings, setting.key) ? settings[setting.key] : 100;
+        return Object.prototype.hasOwnProperty.call(settings, setting.key)
+          ? settings[setting.key] : setting.key === "carouselTimerSize" ? 150 : 100;
       });
       if (!Number.isInteger(offset) || offset < -25 || offset > 25 ||
           !Number.isInteger(explanationSize) || explanationSize < 18 || explanationSize > 48 ||

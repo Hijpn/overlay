@@ -406,11 +406,31 @@
       [mobileWin, landscapeWin].forEach(function (overlay) {
         const time = Date.now() + overlay.eval("serverTimeOffset");
         const question = {
-          status: "revealed", question: "Which airport?", answers: ["Atlanta", "Tokyo", "Dubai", "London"],
+          status: "active", question: "Which airport?", answers: ["Atlanta", "Tokyo", "Dubai", "London"],
           correctIndex: 0, explanation: "Atlanta.", questionNumber: 1, totalQuestions: 1,
           durationSeconds: 20, startedAt: time, endsAt: time + 20000
         };
         overlay.renderRemoteState(question);
+        const timerPill = overlay.document.querySelector(".card.active .timer-pill");
+        const defaultTimerSize = parseFloat(overlay.getComputedStyle(timerPill).fontSize);
+        const timerText = timerPill.textContent;
+        overlay.applyCarouselSettings({ val: function () { return { carouselTimerSize: 100 }; } });
+        const originalTimerSize = parseFloat(overlay.getComputedStyle(timerPill).fontSize);
+        assert(Math.abs(defaultTimerSize / originalTimerSize - 1.5) < 0.01,
+          "The mobile countdown number should be larger by default.");
+        overlay.applyCarouselSettings({ val: function () { return { carouselTimerSize: 200 }; } });
+        assert(Math.abs(parseFloat(overlay.getComputedStyle(timerPill).fontSize) / originalTimerSize - 2) < 0.01 &&
+          timerPill.textContent === timerText &&
+          overlay.document.documentElement.classList.contains("custom-carousel-text-size"),
+        "Timer size should be adjustable without changing the countdown and allow the card to expand.");
+        overlay.renderRemoteState(Object.assign({}, question, { status: "revealed" }));
+        const revealedSize = parseFloat(overlay.getComputedStyle(timerPill).fontSize);
+        overlay.applyCarouselSettings({ val: function () { return { carouselTimerSize: 300 }; } });
+        assert(parseFloat(overlay.getComputedStyle(timerPill).fontSize) === revealedSize,
+          "The timer size setting should not enlarge the revealed-answer label.");
+        overlay.applyCarouselSettings({ val: function () { return { carouselTimerSize: 301 }; } });
+        assert(overlay.document.documentElement.style.getPropertyValue("--carousel-timer-scale") === "3",
+          "Invalid timer sizes must not change the overlay.");
         overlay.applyCarouselSettings({ val: function () { return {}; } });
         const card = overlay.document.querySelector(".card.active");
         function fontSize(selector) {
@@ -440,6 +460,7 @@
           return { carouselQuestionSize: 200, carouselAnswerSize: 200, carouselExplanationSize: 200 };
         } });
         overlay.renderRemoteState(Object.assign({}, question, {
+          status: "revealed",
           startedAt: time + 1,
           question: "Qual é o aeroporto internacional mais movimentado do mundo e como funcionam as conexões ".repeat(2),
           answers: [
