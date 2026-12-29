@@ -14,6 +14,7 @@
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 
     <!-- Leaflet CSS & JS for Interactive Radar Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -690,6 +691,14 @@
             <a class="panel-link" href="./" target="_blank" rel="noopener noreferrer">Open overlay</a>
         </div>
 
+        <div class="form-group">
+            <label>Firebase synchronization</label>
+            <button class="btn-mini" id="firebase-sign-in" type="button" disabled>Sign in with Google</button>
+            <button class="btn-mini" id="firebase-sign-out" type="button" hidden>Sign out</button>
+            <div class="form-hint" id="firebase-auth-status" role="status">Connecting to Firebase...</div>
+            <div class="form-hint" id="firebase-sync-status" role="status"></div>
+        </div>
+
         <div class="form-row">
             <div class="form-group">
                 <label>Bar Width <span id="val-width">92%</span></label>
@@ -903,7 +912,11 @@
         }
 
         const firebaseConfig = {
-            databaseURL: "https://sky-stations-default-rtdb.firebaseio.com/"
+            apiKey: "AIzaSyDWRpiRnU8o9HN1AEtNg1wgoUb_BbYxdgs",
+            authDomain: "sky-stations.firebaseapp.com",
+            databaseURL: "https://sky-stations-default-rtdb.firebaseio.com/",
+            projectId: "sky-stations",
+            appId: "1:179325598047:web:8e4ae3c1ef3da5a8b21eea"
         };
 
         const AIRPORT_CODE_MAP = {
@@ -1036,6 +1049,8 @@
                 if (!IS_CONTROL_MODE) refreshSelectedTelemetry();
             }
 
+            if (!IS_CONTROL_MODE) return;
+
             const route = await resolveAircraftRoute(aircraft || { flight: trackingCallsign });
             if (selectedCallsign !== trackingCallsign) return;
 
@@ -1063,14 +1078,72 @@
 
         let db = null;
         let settingsRef = null;
+        let firebaseAuth = null;
         try {
             if (firebaseConfig.databaseURL && firebaseConfig.databaseURL.startsWith("http")) {
                 firebase.initializeApp(firebaseConfig);
                 db = firebase.database();
                 settingsRef = db.ref("flightOverlaySettings");
+                if (IS_CONTROL_MODE) {
+                    firebaseAuth = firebase.auth();
+                    const signInButton = document.getElementById("firebase-sign-in");
+                    const signOutButton = document.getElementById("firebase-sign-out");
+                    const authStatus = document.getElementById("firebase-auth-status");
+
+                    signInButton.addEventListener("click", async () => {
+                        signInButton.disabled = true;
+                        try {
+                            const provider = new firebase.auth.GoogleAuthProvider();
+                            provider.setCustomParameters({ prompt: "select_account" });
+                            await firebaseAuth.signInWithPopup(provider);
+                        } catch (error) {
+                            console.error("Firebase sign-in failed:", error);
+                            authStatus.innerText = "Google sign-in failed. Check the console and try again.";
+                        } finally {
+                            signInButton.disabled = false;
+                        }
+                    });
+                    signOutButton.addEventListener("click", async () => {
+                        signOutButton.disabled = true;
+                        try {
+                            await firebaseAuth.signOut();
+                        } catch (error) {
+                            console.error("Firebase sign-out failed:", error);
+                            authStatus.innerText = "Sign-out failed. Check the console and try again.";
+                        } finally {
+                            signOutButton.disabled = false;
+                        }
+                    });
+                    firebaseAuth.onAuthStateChanged(user => {
+                        signInButton.disabled = false;
+                        signInButton.hidden = Boolean(user);
+                        signOutButton.hidden = !user;
+                        authStatus.innerText = user
+                            ? "Signed in. Firebase rules determine write access."
+                            : "Sign in with the authorized Google account to sync.";
+                    }, error => {
+                        console.error("Firebase authentication failed:", error);
+                        authStatus.innerText = "Firebase authentication unavailable. Check the console.";
+                    });
+                }
             }
         } catch (err) {
             console.error("Firebase init error:", err);
+            if (IS_CONTROL_MODE) {
+                document.getElementById("firebase-auth-status").innerText = "Firebase unavailable. Check the console.";
+            }
+        }
+
+        function canWriteFirebase() {
+            if (!settingsRef || !firebaseAuth) {
+                document.getElementById('firebase-sync-status').innerText = "Firebase synchronization unavailable.";
+                return false;
+            }
+            if (!firebaseAuth.currentUser) {
+                document.getElementById('firebase-sync-status').innerText = "Sign in with the authorized Google account to sync.";
+                return false;
+            }
+            return true;
         }
 
         function updateBarDimensions() {
@@ -1125,9 +1198,8 @@
             const visible = !clockIsVisible;
             setClockVisibility(visible);
 
-            const status = document.getElementById('status-msg');
-            if (!settingsRef) {
-                status.innerText = 'Clock changed locally, but Firebase is unavailable.';
+            const status = document.getElementById('firebase-sync-status');
+            if (!canWriteFirebase()) {
                 return;
             }
 
@@ -1139,7 +1211,7 @@
                 })
                 .catch((error) => {
                     console.error('Could not sync clock visibility:', error);
-                    status.innerText = 'Clock changed locally, but syncing failed.';
+                    status.innerText = 'Clock changed locally, but syncing failed. Check Firebase permissions.';
                 });
         }
 
@@ -1469,14 +1541,15 @@
             fetchAndApplyWeather(cityVal);
             const callsign = payload.callsign.toUpperCase();
             if (callsign !== (selectedCallsign || "")) {
-                applyRouteForCallsign(callsign, { flight: callsign });
+                applyRouteForCallsign(callsign, { flight: callsign }, true);
             }
 
-            if (settingsRef) {
+            if (canWriteFirebase()) {
                 settingsRef.set(payload).then(() => {
-                    document.getElementById('status-msg').innerText = "Synced with Firebase!";
-                }).catch(() => {
-                    document.getElementById('status-msg').innerText = "Local update applied (Firebase offline).";
+                    document.getElementById('firebase-sync-status').innerText = "Synced with Firebase!";
+                }).catch(error => {
+                    console.error("Could not sync overlay settings:", error);
+                    document.getElementById('firebase-sync-status').innerText = "Local update applied, but sync failed. Check Firebase permissions.";
                 });
             }
         }
@@ -1543,6 +1616,11 @@
                     if (selectedCallsign && selectedCallsign !== previousCallsign) {
                         applyRouteForCallsign(callsign, { flight: callsign });
                     }
+                }
+            }, error => {
+                console.error("Could not read overlay settings:", error);
+                if (IS_CONTROL_MODE) {
+                    document.getElementById('firebase-sync-status').innerText = "Could not read overlay settings. Check Firebase permissions.";
                 }
             });
         }

@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Overlay synchronization tests</title>
+<pre id="result">Running...</pre>
+<iframe id="control" title="Control panel" hidden></iframe>
+<iframe id="overlay" title="Overlay" hidden></iframe>
+<script>
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  function loadFrame(id, path) {
+    const frame = document.getElementById(id);
+    return new Promise(function (resolve, reject) {
+      frame.onload = function () {
+        const win = frame.contentWindow;
+        if (win.firebase) win.firebase.database().ref("flightOverlaySettings").off();
+        resolve(win);
+      };
+      frame.onerror = reject;
+      frame.src = path;
+    });
+  }
+
+  async function runTests() {
+    const frames = await Promise.all([
+      loadFrame("control", "../index.html?view=control"),
+      loadFrame("overlay", "../index.html")
+    ]);
+    const control = frames[0];
+    const overlay = frames[1];
+    control.eval(`
+      window.testWrites = [];
+      settingsRef = {
+        set: async value => { window.testWrites.push(JSON.parse(JSON.stringify(value))); },
+        update: async value => { window.testWrites.push(value); }
+      };
+      firebaseAuth = { currentUser: null };
+      fetchAndApplyWeather = async () => {};
+      resolveAircraftRoute = async () => "Tokyo → Naha";
+      selectedCallsign = "JAL921";
+      document.getElementById("input-callsign").value = "JAL921";
+    `);
+    control.pushSettingsToFirebase();
+    assert(control.testWrites.length === 0, "Signed-out controls must not write.");
+    assert(control.document.getElementById("firebase-sync-status").textContent.includes("Sign in"),
+      "Signed-out users must see why synchronization is blocked.");
+
+    control.eval(`
+      window.signInCalls = 0;
+      firebaseAuth.signInWithPopup = async () => { window.signInCalls++; };
+    `);
+    control.document.getElementById("firebase-sign-in").disabled = false;
+    control.document.getElementById("firebase-sign-in").click();
+    await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    assert(control.signInCalls === 1, "The sign-in button must start Google authentication.");
+
+    control.eval('firebaseAuth.currentUser = { uid: "test" }');
+    control.document.getElementById("input-callsign").value = "TEST123";
+    control.pushSettingsToFirebase();
+    await new Promise(function (resolve) { setTimeout(resolve, 20); });
+    const lastWrite = control.testWrites[control.testWrites.length - 1];
+    assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → NAHA",
+      "The asynchronously resolved route must be synchronized.");
+
+    control.eval('settingsRef.set = async () => { throw new Error("Permission denied"); }');
+    control.pushSettingsToFirebase();
+    await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    assert(control.document.getElementById("firebase-sync-status").textContent.includes("sync failed"),
+      "A denied write must be reported.");
+
+    overlay.eval(`
+      window.routeLookups = 0;
+      resolveAircraftRoute = async () => { window.routeLookups++; return "N/A → N/A"; };
+      refreshSelectedTelemetry = async () => {};
+    `);
+    overlay.applySettingsObject({ callsign: "TEST123", route: "Tokyo → Naha" });
+    await overlay.applyRouteForCallsign("TEST123", { flight: "TEST123" });
+    assert(overlay.routeLookups === 0 &&
+      overlay.document.getElementById("display-route").textContent.includes("Tokyo"),
+    "The overlay must preserve the synchronized route instead of looking it up again.");
+
+    document.getElementById("result").textContent = "All overlay synchronization tests passed.";
+  }
+
+  runTests().catch(function (error) {
+    document.getElementById("result").textContent = "FAILED: " + error.message;
+    console.error(error);
+  });
+</script>
