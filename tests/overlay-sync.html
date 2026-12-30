@@ -46,6 +46,12 @@
     assert(control.document.getElementById("firebase-sync-status").textContent.includes("Entre com"),
       "Signed-out users must see why synchronization is blocked.");
 
+    control.setFlightVisibility(true);
+    control.toggleFlightVisibility();
+    assert(control.testWrites.length === 0 &&
+      control.document.getElementById("flight-toggle-button").textContent === "Mostrar dados do voo",
+    "Signed-out users can change flight visibility locally but cannot synchronize it.");
+
     control.eval(`
       window.signInCalls = 0;
       firebaseAuth.signInWithPopup = async () => { window.signInCalls++; };
@@ -56,12 +62,24 @@
     assert(control.signInCalls === 1, "The sign-in button must start Google authentication.");
 
     control.eval('firebaseAuth.currentUser = { uid: "test" }');
+    control.toggleFlightVisibility();
+    control.toggleFlightVisibility();
+    assert(control.testWrites[control.testWrites.length - 2].showFlight === true &&
+      control.testWrites[control.testWrites.length - 1].showFlight === false,
+    "The flight button must synchronize both visibility states.");
     control.document.getElementById("input-callsign").value = "TEST123";
     control.pushSettingsToFirebase();
     await new Promise(function (resolve) { setTimeout(resolve, 20); });
     const lastWrite = control.testWrites[control.testWrites.length - 1];
-    assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → NAHA",
-      "The asynchronously resolved route must be synchronized.");
+    assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → NAHA" &&
+      lastWrite.showFlight === false,
+    "The asynchronously resolved route and flight visibility must be synchronized.");
+
+    control.eval('settingsRef.update = async () => { throw new Error("Permission denied"); }');
+    control.toggleFlightVisibility();
+    await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    assert(control.document.getElementById("firebase-sync-status").textContent.includes("sincronização falhou"),
+      "A denied flight visibility update must be reported.");
 
     control.eval('settingsRef.set = async () => { throw new Error("Permission denied"); }');
     control.pushSettingsToFirebase();
@@ -74,6 +92,25 @@
       resolveAircraftRoute = async () => { window.routeLookups++; return "N/A → N/A"; };
       refreshSelectedTelemetry = async () => {};
     `);
+    overlay.setFlightVisibility(true);
+    overlay.applySettingsObject({ city: "Nagoya" });
+    assert(!overlay.document.getElementById("overlay-wrapper").classList.contains("flight-hidden"),
+      "Older settings without flight visibility must leave the flight visible.");
+    for (const showClock of [true, false]) {
+      for (const showFlight of [true, false]) {
+        overlay.applySettingsObject({ showClock, showFlight });
+        const doc = overlay.document;
+        const style = element => overlay.getComputedStyle(element).display;
+        assert((style(doc.querySelector(".flight-block")) !== "none") === showFlight &&
+          (style(doc.querySelector(".clock-section")) !== "none") === showClock &&
+          style(doc.querySelector(".weather-section")) !== "none",
+        "Flight and clock visibility must be independent, with weather always visible.");
+        const mobile = overlay.matchMedia("(max-width: 560px)").matches;
+        assert((style(doc.querySelector(".weather-section + .divider-v")) !== "none") === (!mobile && showFlight) &&
+          (style(doc.querySelector(".flight-block + .divider-v")) !== "none") === (!mobile && showClock),
+        "Dividers must match the visible sections.");
+      }
+    }
     overlay.applySettingsObject({ callsign: "TEST123", route: "Tokyo → Naha" });
     await overlay.applyRouteForCallsign("TEST123", { flight: "TEST123" });
     assert(overlay.routeLookups === 0 &&
