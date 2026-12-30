@@ -489,7 +489,16 @@
 
         .route-arrow {
             color: #38bdf8;
-            font-weight: 800;
+            display: inline-block;
+            vertical-align: middle;
+            line-height: 1;
+        }
+
+        .route-arrow svg {
+            display: block;
+            width: 1em;
+            height: 1em;
+            fill: currentColor;
         }
 
         .aircraft-telemetry {
@@ -1067,7 +1076,7 @@
                         <span class="airline-badge" id="display-airline">Japan Airlines</span>
                     </div>
                     <div class="route-text" id="display-route">
-                        N/A <span class="route-arrow">&rarr;</span> N/A
+                        N/A <span class="route-arrow" role="img" aria-label="para"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23 12 20 10.5 14 10 9 2 6.5 2 9.5 10 4.5 9.5 2 7.5 1 7.5 2.5 12 1 16.5 2 16.5 4.5 14.5 9.5 14 6.5 22 9 22 14 14 20 13.5Z"/></svg></span> N/A
                     </div>
                     <div class="aircraft-telemetry">
                         <span id="display-aircraft">B788</span>
@@ -1239,13 +1248,15 @@
             return `${getCityName(parts[0])} → ${getCityName(parts[parts.length - 1])}`;
         }
 
+        const ROUTE_PLANE = '<span class="route-arrow" role="img" aria-label="para"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23 12 20 10.5 14 10 9 2 6.5 2 9.5 10 4.5 9.5 2 7.5 1 7.5 2.5 12 1 16.5 2 16.5 4.5 14.5 9.5 14 6.5 22 9 22 14 14 20 13.5Z"/></svg></span>';
+
         function formatRouteWithCities(routeString) {
             if (!routeString || !routeString.includes('→')) {
-                return routeString || "N/A <span class=\"route-arrow\">&rarr;</span> N/A";
+                return routeString || `N/A ${ROUTE_PLANE} N/A`;
             }
             const parts = getRouteCityLabel(routeString).split('→').map(s => s.trim());
 
-            return `${parts[0]} <span class="route-arrow">&rarr;</span> ${parts[1]}`;
+            return `${parts[0]} ${ROUTE_PLANE} ${parts[1]}`;
         }
 
         const NO_ROUTE_LABEL = "N/A → N/A";

@@ -107,6 +107,18 @@
     assert(overlay.getRouteCityLabel("Tokyo → Naha") === "Tokyo → Naha" &&
       overlay.getRouteCityLabel("XYZ → ABC") === "XYZ → ABC",
     "Routes without known airport information must retain their original labels.");
+    overlay.applySettingsObject({ route: "CTS → NGO" });
+    const displayedRoute = overlay.document.getElementById("display-route");
+    const plane = displayedRoute.querySelector('.route-arrow[aria-label="para"] svg');
+    assert(plane && displayedRoute.textContent.includes("Sapporo(CTS)") &&
+      displayedRoute.textContent.includes("Nagoya(NGO)") &&
+      overlay.document.getElementById("input-route").value === "CTS → NGO",
+    "The overlay must show a plane between the cities without changing the saved route.");
+    const emptyRoute = overlay.document.createElement("div");
+    emptyRoute.innerHTML = overlay.formatRouteWithCities("");
+    assert(emptyRoute.querySelector('.route-arrow[aria-label="para"] svg') &&
+      emptyRoute.textContent.includes("N/A"),
+    "The placeholder route must also use the plane.");
 
     control.eval(`
       window.routeResponse = {};
