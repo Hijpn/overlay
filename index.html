@@ -447,6 +447,7 @@
             flex-direction: column;
             justify-content: center;
             min-width: 0;
+            overflow: hidden;
         }
 
         .flight-sub-header {
@@ -476,14 +477,13 @@
         }
 
         .route-text {
-            font-size: clamp(calc(14px + var(--overlay-font-bump)), calc(1.8vw + var(--overlay-font-bump)), calc(22px + var(--overlay-font-bump)));
+            font-size: clamp(calc(14px + var(--overlay-font-bump)), calc(1.8vw + var(--overlay-font-bump)), calc(20px + var(--overlay-font-bump)));
             font-weight: 800;
             color: #ffffff;
             margin-top: 2px;
             line-height: 1.1;
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
             white-space: nowrap;
         }
 
@@ -764,6 +764,22 @@
             }
             .divider-v {
                 margin: 0 6px;
+            }
+        }
+
+        @media (min-width: 561px) and (max-width: 1024px) and (orientation: landscape) {
+            .flight-block {
+                flex: 1.8;
+                gap: 6px;
+            }
+
+            .flag-box {
+                width: 30px;
+                height: 22px;
+            }
+
+            .route-text {
+                font-size: clamp(calc(10px + var(--overlay-font-bump)), calc(1.5vw + var(--overlay-font-bump)), calc(13px + var(--overlay-font-bump)));
             }
         }
 
@@ -1161,11 +1177,25 @@
 
         const AIRPORT_CODE_MAP = {
             "HND": "Tokyo", "NRT": "Tokyo", "KIX": "Osaka", "ITM": "Osaka",
-            "NGO": "Nagoya", "CTS": "Sapporo", "FUK": "Fukuoka", "OKA": "Okinawa",
+            "NGO": "Nagoya", "NKM": "Nagoya", "CTS": "Sapporo", "OKD": "Sapporo",
+            "FUK": "Fukuoka", "OKA": "Okinawa",
             "KOJ": "Kagoshima", "KMJ": "Kumamoto", "NGA": "Niigata", "SDJ": "Sendai",
             "TAK": "Takamatsu", "KIJ": "Niigata", "KKJ": "Kitakyushu", "FSZ": "Shizuoka",
             "AOJ": "Aomori", "HKD": "Hakodate", "IBR": "Ibaraki", "MYJ": "Matsuyama",
             "OIT": "Oita", "UBJ": "Ube", "MZV": "Matsumoto", "TPE": "Taipei", "ICN": "Seoul"
+        };
+
+        const AIRPORT_ICAO_TO_IATA = {
+            "RJCC": "CTS", "RJCO": "OKD", "RJGG": "NGO", "RJNA": "NKM",
+            "RJTT": "HND", "RJAA": "NRT", "RJBB": "KIX", "RJOO": "ITM",
+            "RJFF": "FUK", "ROAH": "OKA"
+        };
+
+        const AIRPORT_LOCATION_TO_IATA = {
+            "CHITOSE/TOMAKOMAI": "CTS",
+            "OKADAMA": "OKD",
+            "TOKONAME": "NGO",
+            "KOMAKI": "NKM"
         };
 
         const AIRLINE_MAP = {
@@ -1186,10 +1216,19 @@
             return AIRLINE_MAP[prefix] || prefix;
         }
 
-        function getCityName(code) {
-            const original = code ? code.trim() : "";
-            const cleanCode = original.toUpperCase();
-            return AIRPORT_CODE_MAP[cleanCode] || (/^[A-Z0-9]{3,4}$/.test(cleanCode) ? cleanCode : original);
+        function getCityName(value, fallbackCity = "") {
+            const original = value ? value.trim() : "";
+            const locationKey = original.toUpperCase().replace(/\s*\/\s*/g, "/");
+            const withCode = original.match(/^(.+?)\s*\(([A-Za-z]{3,4})\)$/);
+            const code = withCode
+                ? withCode[2].toUpperCase()
+                : AIRPORT_LOCATION_TO_IATA[locationKey] ||
+                    (/^[A-Z]{3,4}$/.test(original) ? original : "");
+            if (!code) return original;
+
+            const iata = AIRPORT_ICAO_TO_IATA[code] || code;
+            const city = AIRPORT_CODE_MAP[iata] || (withCode ? withCode[1].trim() : fallbackCity.trim());
+            return city && city.toUpperCase() !== iata ? `${city}(${iata})` : iata;
         }
 
         function getRouteCityLabel(routeString) {
@@ -1227,34 +1266,33 @@
 
                 const route = await response.json();
                 const airports = route._airports || [];
-                for (const airport of route._airports || []) {
-                    const city = airport.location || airport.city || airport.municipality;
-                    if (!city) continue;
-
-                    for (const code of [airport.iata, airport.icao]) {
-                        if (code) AIRPORT_CODE_MAP[code.trim().toUpperCase()] = city.trim();
-                    }
-                }
-
-                if (airports.length >= 2) {
-                    const origin = airports[0].location || airports[0].city || airports[0].municipality || airports[0].iata || airports[0].icao;
-                    const destination = airports[airports.length - 1].location || airports[airports.length - 1].city || airports[airports.length - 1].municipality || airports[airports.length - 1].iata || airports[airports.length - 1].icao;
-                    if (origin && destination) {
-                        routeLabel = `${origin} → ${destination}`;
-                        return routeLabel;
-                    }
-                }
-
                 const airportCodes = route._airport_codes_iata && route._airport_codes_iata !== "unknown"
                     ? route._airport_codes_iata
                     : route.airport_codes;
                 const codes = (airportCodes || "")
                     .split("-")
                     .map(code => code.trim().toUpperCase())
-                    .filter(code => /^[A-Z0-9]{3,4}$/.test(code));
+                    .filter(code => /^[A-Z]{3,4}$/.test(code));
+
+                if (airports.length >= 2) {
+                    const airportLabel = (airport, fallbackCode) => {
+                        const city = airport.city || airport.municipality || airport.location || "";
+                        const iata = (airport.iata || "").trim().toUpperCase();
+                        const icao = (airport.icao || "").trim().toUpperCase();
+                        const code = /^[A-Z]{3}$/.test(iata) ? iata : fallbackCode ||
+                            (/^[A-Z]{4}$/.test(icao) ? icao : "");
+                        return code ? getCityName(code, city) : getCityName(city);
+                    };
+                    const origin = airportLabel(airports[0], codes.length >= 2 ? codes[0] : "");
+                    const destination = airportLabel(airports[airports.length - 1], codes.length >= 2 ? codes[codes.length - 1] : "");
+                    if (origin && destination) {
+                        routeLabel = `${origin} → ${destination}`;
+                        return routeLabel;
+                    }
+                }
 
                 if (codes.length >= 2) {
-                    routeLabel = `${codes[0]} → ${codes[codes.length - 1]}`;
+                    routeLabel = `${getCityName(codes[0])} → ${getCityName(codes[codes.length - 1])}`;
                 }
             } catch (err) {
                 console.error("Route lookup error:", err);

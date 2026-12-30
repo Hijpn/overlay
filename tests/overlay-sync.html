@@ -37,6 +37,7 @@
       };
       firebaseAuth = { currentUser: null };
       fetchAndApplyWeather = async () => {};
+      window.realResolveAircraftRoute = resolveAircraftRoute;
       resolveAircraftRoute = async () => "Tokyo → Naha";
       selectedCallsign = "JAL921";
       document.getElementById("input-callsign").value = "JAL921";
@@ -75,7 +76,7 @@
     control.pushSettingsToFirebase();
     await new Promise(function (resolve) { setTimeout(resolve, 20); });
     const lastWrite = control.testWrites[control.testWrites.length - 1];
-    assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → NAHA" &&
+    assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → Naha" &&
       lastWrite.showFlight === false && lastWrite.overlayDesign === "glass" &&
       lastWrite.tickerLabel === "NOTÍCIAS" && lastWrite.tickerText === "Bem-vindos!" && lastWrite.tickerSpeed === 90,
     "The route, visibility, design, ticker message and speed must be synchronized.");
@@ -97,6 +98,50 @@
       resolveAircraftRoute = async () => { window.routeLookups++; return "N/A → N/A"; };
       refreshSelectedTelemetry = async () => {};
     `);
+    assert(overlay.getRouteCityLabel("CTS → NGO") === "Sapporo(CTS) → Nagoya(NGO)" &&
+      overlay.getRouteCityLabel("OKD → NKM") === "Sapporo(OKD) → Nagoya(NKM)" &&
+      overlay.getRouteCityLabel("Chitose / Tomakomai → Tokoname") === "Sapporo(CTS) → Nagoya(NGO)" &&
+      overlay.getRouteCityLabel("RJCC → RJGG") === "Sapporo(CTS) → Nagoya(NGO)" &&
+      overlay.getRouteCityLabel("Sapporo(CTS) → Nagoya(NGO)") === "Sapporo(CTS) → Nagoya(NGO)",
+    "Airport codes and previously saved airport locations must use compact city and IATA labels.");
+    assert(overlay.getRouteCityLabel("Tokyo → Naha") === "Tokyo → Naha" &&
+      overlay.getRouteCityLabel("XYZ → ABC") === "XYZ → ABC",
+    "Routes without known airport information must retain their original labels.");
+
+    control.eval(`
+      window.routeResponse = {};
+      apiFetch = async () => ({ ok: true, json: async () => window.routeResponse });
+    `);
+    control.routeResponse = {
+      _airports: [
+        { iata: "CTS", icao: "RJCC", location: "Chitose / Tomakomai" },
+        { iata: "NGO", icao: "RJGG", location: "Tokoname" }
+      ]
+    };
+    assert(await control.realResolveAircraftRoute({ flight: "TEST123" }) === "Sapporo(CTS) → Nagoya(NGO)",
+      "Route lookup must preserve airport codes and prefer the compact known city name.");
+    control.routeResponse = {
+      _airports: [{ icao: "RJCO", location: "Okadama" }, { icao: "RJNA", location: "Komaki" }]
+    };
+    assert(await control.realResolveAircraftRoute({ flight: "TEST123" }) === "Sapporo(OKD) → Nagoya(NKM)",
+      "Known ICAO codes must resolve to their IATA codes.");
+    control.routeResponse = {
+      _airports: [{ iata: "ABC", city: "Example City" }, { iata: "XYZ", location: "Other City" }]
+    };
+    assert(await control.realResolveAircraftRoute({ flight: "TEST123" }) === "Example City(ABC) → Other City(XYZ)",
+      "Unknown airports with city data must retain the provided city and code.");
+    control.routeResponse = { _airport_codes_iata: "CTS-NKM" };
+    assert(await control.realResolveAircraftRoute({ flight: "TEST123" }) === "Sapporo(CTS) → Nagoya(NKM)",
+      "Code-only route responses must still display known city names.");
+    control.routeResponse = {
+      _airport_codes_iata: "OKD-NKM",
+      _airports: [{ location: "Okadama" }, { location: "Komaki" }]
+    };
+    assert(await control.realResolveAircraftRoute({ flight: "TEST123" }) === "Sapporo(OKD) → Nagoya(NKM)",
+      "Airport codes from the route must be paired with airport details when individual codes are missing.");
+    control.eval('apiFetch = async () => ({ ok: false, status: 404 })');
+    assert(await control.realResolveAircraftRoute({ flight: "TEST123", from: "CTS", to: "NGO" }) === "CTS → NGO",
+      "A missing route must retain the aircraft-provided fallback.");
     const wrapper = overlay.document.getElementById("overlay-wrapper");
     const ticker = overlay.document.getElementById("ticker");
     assert(wrapper.classList.contains("design-default") && ticker.hidden,
