@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sky Stations - Live Broadcast Overlay</title>
+    <title>Sky Stations - Overlay de transmissão</title>
     <script>
         if (new URLSearchParams(window.location.search).get("view") === "control") {
             document.documentElement.classList.add("control-mode");
-            document.title = "Sky Stations - Control Panel";
+            document.title = "Sky Stations - Painel de controle";
         }
     </script>
     
@@ -687,43 +687,43 @@
     <!-- Control Panel -->
     <div id="control-panel">
         <div class="panel-header">
-            <h3>Sky Stations • Control Panel</h3>
-            <a class="panel-link" href="./" target="_blank" rel="noopener noreferrer">Open overlay</a>
+            <h3>Sky Stations • Painel de controle</h3>
+            <a class="panel-link" href="./" target="_blank" rel="noopener noreferrer">Abrir overlay</a>
         </div>
 
         <div class="form-group">
-            <label>Firebase synchronization</label>
-            <button class="btn-mini" id="firebase-sign-in" type="button" disabled>Sign in with Google</button>
-            <button class="btn-mini" id="firebase-sign-out" type="button" hidden>Sign out</button>
-            <div class="form-hint" id="firebase-auth-status" role="status">Connecting to Firebase...</div>
+            <label>Sincronização com o Firebase</label>
+            <button class="btn-mini" id="firebase-sign-in" type="button" disabled>Entrar com Google</button>
+            <button class="btn-mini" id="firebase-sign-out" type="button" hidden>Sair</button>
+            <div class="form-hint" id="firebase-auth-status" role="status">Conectando ao Firebase...</div>
             <div class="form-hint" id="firebase-sync-status" role="status"></div>
         </div>
 
         <div class="form-row">
             <div class="form-group">
-                <label>Bar Width <span id="val-width">92%</span></label>
+                <label>Largura da barra <span id="val-width">92%</span></label>
                 <input type="range" id="slider-width" min="60" max="98" value="92" oninput="updateBarDimensions()">
             </div>
             <div class="form-group">
-                <label>Bar Height <span id="val-height">82px</span></label>
+                <label>Altura da barra <span id="val-height">82px</span></label>
                 <input type="range" id="slider-height" min="68" max="120" value="82" oninput="updateBarDimensions()">
             </div>
         </div>
         <div class="form-group">
-            <label>Overlay Font Size <span id="val-font-size">+0px</span></label>
+            <label>Tamanho da fonte da overlay <span id="val-font-size">+0px</span></label>
             <input type="range" id="slider-font-size" min="0" max="6" step="1" value="0" oninput="updateOverlayFontSize()">
         </div>
 
         <div id="radar-container">
             <div id="radar-header">
-                <span>Live Radar (FlyItalyADSB)</span>
-                <button class="btn-mini" onclick="refreshRadarFlights()">Scan Area</button>
+                <span>Radar ao vivo (FlyItalyADSB)</span>
+                <button class="btn-mini" onclick="refreshRadarFlights()">Buscar na área</button>
             </div>
             <div class="form-group" style="margin: 8px 10px 4px;">
-                <label><span id="api-key-label">FlyItalyADSB API Key</span> <span id="api-key-status">Not saved</span></label>
+                <label><span id="api-key-label">Chave de API FlyItalyADSB</span> <span id="api-key-status">Não salva</span></label>
                 <div style="display: flex; gap: 4px;">
                     <input type="password" id="input-api-key" autocomplete="off" placeholder="Cole sua chave aqui">
-                    <button class="btn-mini" id="api-key-save-button" type="button" onclick="saveAdsbApiKey()">Save</button>
+                    <button class="btn-mini" id="api-key-save-button" type="button" onclick="saveAdsbApiKey()">Salvar</button>
                 </div>
             </div>
             <div id="radar-map"></div>
@@ -731,59 +731,59 @@
 
         <div class="form-row">
             <div class="form-group">
-                <label>City for Weather</label>
+                <label>Cidade para previsão do tempo</label>
                 <div style="display: flex; gap: 4px;">
                     <input type="text" id="input-city" value="Nagoya" placeholder="Ex: Nagoya, Osaka..." onchange="fetchAndApplyWeather(this.value)">
-                    <button class="btn-mini" onclick="fetchAndApplyWeather(document.getElementById('input-city').value)">Go</button>
+                    <button class="btn-mini" onclick="fetchAndApplyWeather(document.getElementById('input-city').value)">Buscar</button>
                 </div>
             </div>
 
             <div class="form-group">
-                <label>Flight Callsign</label>
+                <label>Indicativo do voo</label>
                 <input type="text" id="input-callsign" value="JAL921" placeholder="Ex: JAL921">
             </div>
         </div>
 
         <div class="form-group">
-            <label>Altitude and speed API interval <span id="val-telemetry-interval">60s</span></label>
+            <label>Intervalo de atualização da altitude e velocidade <span id="val-telemetry-interval">60s</span></label>
             <input type="range" id="slider-telemetry-interval" min="10" max="60" step="10" value="60"
                    oninput="updateTelemetryIntervalLabel()">
-            <div class="form-hint">Shorter intervals use more API requests.</div>
+            <div class="form-hint">Intervalos menores usam mais requisições à API.</div>
         </div>
 
         <div class="form-group">
-            <label>Route Display Label (Auto-City)</label>
-            <input type="text" id="input-route" value="N/A → N/A" placeholder="Auto from ADS-B; N/A if unavailable">
+            <label>Rota exibida (cidades automáticas)</label>
+            <input type="text" id="input-route" value="N/A → N/A" placeholder="Automática pelo ADS-B; N/A se indisponível">
         </div>
 
         <div class="form-row">
             <div class="form-group">
-                <label>Country Code (Flag)</label>
+                <label>Código do país (bandeira)</label>
                 <input type="text" id="input-country" value="JP" placeholder="Ex: JP, US...">
             </div>
 
             <div class="form-group">
-                <label>Aircraft Model</label>
+                <label>Modelo da aeronave</label>
                 <input type="text" id="input-aircraft" value="Boeing 787-8" placeholder="Ex: B788, N/A...">
             </div>
         </div>
 
         <div class="form-group">
-            <label>Live Status Label</label>
-            <input type="text" id="input-live-label" value="LIVE NOW" placeholder="Ex: LIVE NOW, ON AIR...">
+            <label>Texto do indicador ao vivo</label>
+            <input type="text" id="input-live-label" value="AO VIVO" placeholder="Ex: AO VIVO, NO AR...">
         </div>
 
         <div class="form-group">
-            <label>Clock and date in overlay</label>
+            <label>Relógio e data na overlay</label>
             <button class="main-btn btn-secondary clock-toggle-button" id="clock-toggle-button" type="button"
-                    aria-pressed="true" onclick="toggleClockVisibility()">Hide clock &amp; date</button>
+                    aria-pressed="true" onclick="toggleClockVisibility()">Ocultar relógio e data</button>
         </div>
 
         <div class="btn-row">
-            <button class="main-btn btn-orange" onclick="pushSettingsToFirebase()">Update & Sync Overlay</button>
-            <button class="main-btn btn-secondary" onclick="toggleChroma()">Chroma Green</button>
+            <button class="main-btn btn-orange" onclick="pushSettingsToFirebase()">Atualizar e sincronizar overlay</button>
+            <button class="main-btn btn-secondary" onclick="toggleChroma()">Fundo verde</button>
         </div>
-        <div class="status-text" id="status-msg">Ready. Click Update &amp; Sync Overlay to publish your changes.</div>
+        <div class="status-text" id="status-msg">Pronto. Clique em Atualizar e sincronizar overlay para publicar suas alterações.</div>
     </div>
 
     <!-- Main Broadcast Overlay -->
@@ -796,10 +796,10 @@
                     <div class="city-title" id="display-city-name">Nagoya</div>
                     <div class="weather-top-row">
                         <span class="main-temp" id="display-temp">--°C</span>
-                        <span class="condition-text" id="display-condition">Loading...</span>
+                        <span class="condition-text" id="display-condition">Carregando...</span>
                     </div>
                     <div class="weather-details">
-                        Wind: <span id="display-wind">-- km/h N</span>
+                        Vento: <span id="display-wind">-- km/h N</span>
                         &bull;
                         Pres: <span id="display-pressure">---- hPa</span>
                     </div>
@@ -811,7 +811,7 @@
             <!-- Center: Flight Tracking Block -->
             <div class="flight-block">
                 <div class="flag-box">
-                    <img id="display-flag-img" src="https://flagcdn.com/w80/jp.png" alt="Country Flag" onerror="this.src='https://flagcdn.com/w80/un.png'">
+                    <img id="display-flag-img" src="https://flagcdn.com/w80/jp.png" alt="Bandeira do país" onerror="this.src='https://flagcdn.com/w80/un.png'">
                 </div>
                 <div class="flight-main-info">
                     <div class="flight-sub-header">
@@ -828,7 +828,7 @@
                     </div>
                     <a href="https://flyitalyadsb.com" target="_blank" rel="noopener noreferrer"
                        style="font-size: 7px; color: #94a3b8; margin-top: 1px; text-decoration: none;">
-                        Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0
+                        Dados de voo: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0
                     </a>
                 </div>
             </div>
@@ -843,7 +843,7 @@
                             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/>
                         </svg>
                     </span>
-                    <span class="live-text" id="display-live-label">LIVE NOW</span>
+                    <span class="live-text" id="display-live-label">AO VIVO</span>
                 </div>
 
                 <div class="time-box">
@@ -1069,7 +1069,7 @@
             const speed = aircraft && Number.isFinite(aircraft.gs) ? aircraft.gs : null;
 
             document.getElementById('display-altitude').innerText = altitude === null
-                ? aircraft && aircraft.alt_baro === "ground" ? "ALT GROUND" : "ALT -- FT"
+                ? aircraft && aircraft.alt_baro === "ground" ? "ALT NO SOLO" : "ALT -- FT"
                 : `ALT ${Math.round(altitude).toLocaleString('en-US')} FT`;
             document.getElementById('display-speed').innerText = speed === null
                 ? "GS -- KT"
@@ -1098,7 +1098,7 @@
                             await firebaseAuth.signInWithPopup(provider);
                         } catch (error) {
                             console.error("Firebase sign-in failed:", error);
-                            authStatus.innerText = "Google sign-in failed. Check the console and try again.";
+                            authStatus.innerText = "Falha ao entrar com o Google. Verifique o console e tente novamente.";
                         } finally {
                             signInButton.disabled = false;
                         }
@@ -1109,7 +1109,7 @@
                             await firebaseAuth.signOut();
                         } catch (error) {
                             console.error("Firebase sign-out failed:", error);
-                            authStatus.innerText = "Sign-out failed. Check the console and try again.";
+                            authStatus.innerText = "Falha ao sair. Verifique o console e tente novamente.";
                         } finally {
                             signOutButton.disabled = false;
                         }
@@ -1119,28 +1119,28 @@
                         signInButton.hidden = Boolean(user);
                         signOutButton.hidden = !user;
                         authStatus.innerText = user
-                            ? "Signed in. Firebase rules determine write access."
-                            : "Sign in with the authorized Google account to sync.";
+                            ? "Conectado. As regras do Firebase determinam a permissão de escrita."
+                            : "Entre com a conta Google autorizada para sincronizar.";
                     }, error => {
                         console.error("Firebase authentication failed:", error);
-                        authStatus.innerText = "Firebase authentication unavailable. Check the console.";
+                        authStatus.innerText = "Autenticação do Firebase indisponível. Verifique o console.";
                     });
                 }
             }
         } catch (err) {
             console.error("Firebase init error:", err);
             if (IS_CONTROL_MODE) {
-                document.getElementById("firebase-auth-status").innerText = "Firebase unavailable. Check the console.";
+                document.getElementById("firebase-auth-status").innerText = "Firebase indisponível. Verifique o console.";
             }
         }
 
         function canWriteFirebase() {
             if (!settingsRef || !firebaseAuth) {
-                document.getElementById('firebase-sync-status').innerText = "Firebase synchronization unavailable.";
+                document.getElementById('firebase-sync-status').innerText = "Sincronização com o Firebase indisponível.";
                 return false;
             }
             if (!firebaseAuth.currentUser) {
-                document.getElementById('firebase-sync-status').innerText = "Sign in with the authorized Google account to sync.";
+                document.getElementById('firebase-sync-status').innerText = "Entre com a conta Google autorizada para sincronizar.";
                 return false;
             }
             return true;
@@ -1190,7 +1190,7 @@
             document.getElementById('overlay-wrapper').classList.toggle('clock-hidden', !visible);
 
             const button = document.getElementById('clock-toggle-button');
-            button.textContent = visible ? 'Hide clock & date' : 'Show clock & date';
+            button.textContent = visible ? 'Ocultar relógio e data' : 'Mostrar relógio e data';
             button.setAttribute('aria-pressed', String(visible));
         }
 
@@ -1206,12 +1206,12 @@
             settingsRef.update({ showClock: visible })
                 .then(() => {
                     status.innerText = visible
-                        ? 'Clock and date are visible and synced.'
-                        : 'Clock and date are hidden and synced.';
+                        ? 'Relógio e data visíveis e sincronizados.'
+                        : 'Relógio e data ocultos e sincronizados.';
                 })
                 .catch((error) => {
                     console.error('Could not sync clock visibility:', error);
-                    status.innerText = 'Clock changed locally, but syncing failed. Check Firebase permissions.';
+                    status.innerText = 'Relógio alterado localmente, mas a sincronização falhou. Verifique as permissões do Firebase.';
                 });
         }
 
@@ -1234,8 +1234,8 @@
                     const response = await apiFetch("/auth/check");
                     const result = await response.json();
                     if (!response.ok) throw new Error(result.error || `Worker access HTTP ${response.status}`);
-                    document.getElementById('api-key-status').innerText = "Worker connected";
-                    statusEl.innerText = "Cloudflare Worker connected. Scanning...";
+                    document.getElementById('api-key-status').innerText = "Worker conectado";
+                    statusEl.innerText = "Cloudflare Worker conectado. Buscando...";
                     refreshRadarFlights();
                     fetchAndApplyWeather(document.getElementById('input-city').value);
                     const callsign = document.getElementById('input-callsign').value.trim();
@@ -1252,18 +1252,18 @@
                 if (!response.ok) throw new Error(result.error || "Failed to save key");
 
                 keyInput.value = "";
-                document.getElementById('api-key-status').innerText = result.saved ? "Saved in proxy" : "Not saved";
+                document.getElementById('api-key-status').innerText = result.saved ? "Salva no proxy" : "Não salva";
                 statusEl.innerText = result.saved
-                    ? "FlyItalyADSB API key saved. Scanning..."
-                    : "API key removed.";
+                    ? "Chave de API FlyItalyADSB salva. Buscando..."
+                    : "Chave de API removida.";
                 if (result.saved) refreshRadarFlights();
             } catch (err) {
                 document.getElementById('api-key-status').innerText = API_BASE_URL
-                    ? "Worker password rejected"
-                    : "Proxy unavailable";
+                    ? "Senha do Worker rejeitada"
+                    : "Proxy indisponível";
                 statusEl.innerText = API_BASE_URL
-                    ? "Worker connection failed. Check the Worker password and Cloudflare settings."
-                    : "Proxy unavailable. Start iniciar_proxy.bat and open http://127.0.0.1:8899/";
+                    ? "Falha na conexão com o Worker. Verifique a senha e as configurações do Cloudflare."
+                    : "Proxy indisponível. Inicie iniciar_proxy.bat e abra http://127.0.0.1:8899/";
                 console.error("API key save error:", err);
             }
         }
@@ -1326,7 +1326,7 @@
                 aircraftLayer.clearLayers();
 
                 if (!data.ac || data.ac.length === 0) {
-                    statusEl.innerText = "No aircraft detected in this area.";
+                    statusEl.innerText = "Nenhuma aeronave detectada nesta área.";
                     return;
                 }
 
@@ -1382,7 +1382,7 @@
                             updateFlightTelemetry(ac);
                             document.getElementById('display-flag-img').src = `https://flagcdn.com/w80/${country.toLowerCase()}.png`;
 
-                            statusEl.innerText = `Tracking ${callsign} live.`;
+                            statusEl.innerText = `Acompanhando ${callsign} ao vivo.`;
                             applyRouteForCallsign(callsign, ac, true);
                         });
 
@@ -1390,18 +1390,18 @@
                     }
                 });
 
-                statusEl.innerText = `Radar updated: ${count} aircraft found. Click any plane to track live.`;
+                statusEl.innerText = `Radar atualizado: ${count} aeronaves encontradas. Clique em uma aeronave para acompanhar ao vivo.`;
             } catch (err) {
                 console.error("Radar fetch error:", err);
                 if (err.message.includes("HTTP 401")) {
-                    document.getElementById('api-key-status').innerText = "Access denied (HTTP 401)";
+                    document.getElementById('api-key-status').innerText = "Acesso negado (HTTP 401)";
                     statusEl.innerText = API_BASE_URL
-                        ? "Worker access denied or FlyItalyADSB rejected its key."
-                        : "FlyItalyADSB rejected the API key. Paste the raw key and save it again.";
+                        ? "Acesso ao Worker negado ou chave rejeitada pela FlyItalyADSB."
+                        : "A FlyItalyADSB rejeitou a chave de API. Cole a chave original e salve novamente.";
                 } else if (err.message.includes("HTTP 429")) {
-                    statusEl.innerText = "Radar rate limit (HTTP 429).";
+                    statusEl.innerText = "Limite de requisições do radar atingido (HTTP 429).";
                 } else {
-                    statusEl.innerText = "Radar update failed. Check console for details.";
+                    statusEl.innerText = "Falha ao atualizar o radar. Consulte o console para mais detalhes.";
                 }
             } finally {
                 radarRefreshInProgress = false;
@@ -1430,12 +1430,12 @@
             } catch (err) {
                 console.error("Telemetry refresh error:", err);
                 if (err.message.includes("HTTP 401")) {
-                    document.getElementById('api-key-status').innerText = "Access denied (HTTP 401)";
+                    document.getElementById('api-key-status').innerText = "Acesso negado (HTTP 401)";
                     document.getElementById('status-msg').innerText = API_BASE_URL
-                        ? "Worker access denied or FlyItalyADSB rejected its key."
-                        : "FlyItalyADSB rejected the API key. Paste the raw key and save it again.";
+                        ? "Acesso ao Worker negado ou chave rejeitada pela FlyItalyADSB."
+                        : "A FlyItalyADSB rejeitou a chave de API. Cole a chave original e salve novamente.";
                 } else if (err.message.includes("HTTP 429")) {
-                    document.getElementById('status-msg').innerText = "Telemetry rate limit (HTTP 429).";
+                    document.getElementById('status-msg').innerText = "Limite de requisições de telemetria atingido (HTTP 429).";
                 }
             } finally {
                 telemetryRefreshInProgress = false;
@@ -1457,31 +1457,31 @@
 
         function getWindDirection(deg) {
             if (deg === undefined || deg === null) return "N";
-            const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+            const dirs = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"];
             return dirs[Math.round(deg / 45) % 8];
         }
 
         function interpretWeatherCode(code) {
-            if (code === 0) return { label: "Clear Sky", icon: weatherIcons.clear };
-            if (code === 1 || code === 2) return { label: "Partly Cloudy", icon: weatherIcons.partlyCloudy };
-            if (code === 3) return { label: "Overcast", icon: weatherIcons.cloudy };
-            if (code >= 45 && code <= 48) return { label: "Foggy", icon: weatherIcons.cloudy };
-            if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: "Rain", icon: weatherIcons.rain };
-            if (code >= 71 && code <= 77) return { label: "Snow", icon: weatherIcons.cloudy };
-            if (code >= 95) return { label: "Thunderstorm", icon: weatherIcons.rain };
-            return { label: "Partly Cloudy", icon: weatherIcons.partlyCloudy };
+            if (code === 0) return { label: "Céu limpo", icon: weatherIcons.clear };
+            if (code === 1 || code === 2) return { label: "Parc. nublado", icon: weatherIcons.partlyCloudy };
+            if (code === 3) return { label: "Encoberto", icon: weatherIcons.cloudy };
+            if (code >= 45 && code <= 48) return { label: "Nevoeiro", icon: weatherIcons.cloudy };
+            if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: "Chuva", icon: weatherIcons.rain };
+            if (code >= 71 && code <= 77) return { label: "Neve", icon: weatherIcons.cloudy };
+            if (code >= 95) return { label: "Tempestade", icon: weatherIcons.rain };
+            return { label: "Parc. nublado", icon: weatherIcons.partlyCloudy };
         }
 
         async function fetchAndApplyWeather(city) {
             const statusEl = document.getElementById('status-msg');
             if (!city || city.trim() === "") return;
 
-            statusEl.innerText = `Searching weather & radar for ${city}...`;
+            statusEl.innerText = `Buscando tempo e radar para ${city}...`;
             try {
                 const geoRes = await apiFetch(`/weather/geocode?name=${encodeURIComponent(city.trim())}&count=1&language=en&format=json`);
                 const geoData = await geoRes.json();
                 if (!geoData.results || geoData.results.length === 0) {
-                    statusEl.innerText = `City "${city}" not found.`;
+                    statusEl.innerText = `Cidade "${city}" não encontrada.`;
                     return;
                 }
                 
@@ -1512,10 +1512,10 @@
                 document.getElementById('display-wind').innerText = `${windSpeed} km/h ${windDir}`;
                 document.getElementById('display-pressure').innerText = `${pressure} hPa`;
 
-                statusEl.innerText = `Weather updated for ${name}.`;
+                statusEl.innerText = `Tempo atualizado para ${name}.`;
             } catch (err) {
                 console.error("Weather fetch error:", err);
-                statusEl.innerText = "Failed to fetch weather data.";
+                statusEl.innerText = "Falha ao buscar dados do tempo.";
             }
         }
 
@@ -1546,10 +1546,10 @@
 
             if (canWriteFirebase()) {
                 settingsRef.set(payload).then(() => {
-                    document.getElementById('firebase-sync-status').innerText = "Synced with Firebase!";
+                    document.getElementById('firebase-sync-status').innerText = "Sincronizado com o Firebase!";
                 }).catch(error => {
                     console.error("Could not sync overlay settings:", error);
-                    document.getElementById('firebase-sync-status').innerText = "Local update applied, but sync failed. Check Firebase permissions.";
+                    document.getElementById('firebase-sync-status').innerText = "Atualização local aplicada, mas a sincronização falhou. Verifique as permissões do Firebase.";
                 });
             }
         }
@@ -1620,7 +1620,7 @@
             }, error => {
                 console.error("Could not read overlay settings:", error);
                 if (IS_CONTROL_MODE) {
-                    document.getElementById('firebase-sync-status').innerText = "Could not read overlay settings. Check Firebase permissions.";
+                    document.getElementById('firebase-sync-status').innerText = "Não foi possível ler as configurações da overlay. Verifique as permissões do Firebase.";
                 }
             });
         }
@@ -1632,18 +1632,18 @@
             document.getElementById('display-time').innerText = `${hours}:${minutes}`;
 
             const options = { month: 'short', day: 'numeric', year: 'numeric' };
-            document.getElementById('display-date').innerText = now.toLocaleDateString('en-US', options);
+            document.getElementById('display-date').innerText = now.toLocaleDateString('pt-BR', options);
         }
 
         setTelemetryRefreshInterval(telemetryIntervalSeconds);
         setInterval(updateClock, 1000);
         updateClock();
         window.onload = () => {
-            document.getElementById('api-key-status').innerText = "Not saved";
+            document.getElementById('api-key-status').innerText = "Não salva";
             if (API_BASE_URL) {
-                document.getElementById('api-key-label').innerText = "Private Cloudflare Worker password";
-                document.getElementById('input-api-key').placeholder = "Enter your private Worker password";
-                document.getElementById('api-key-save-button').innerText = "Connect";
+                document.getElementById('api-key-label').innerText = "Senha privada do Cloudflare Worker";
+                document.getElementById('input-api-key').placeholder = "Digite sua senha privada do Worker";
+                document.getElementById('api-key-save-button').innerText = "Conectar";
             }
             apiFetch("/health")
                 .then(response => {
@@ -1653,29 +1653,29 @@
                 .then(health => {
                     if (API_BASE_URL) {
                         if (!health.passwordConfigured) {
-                            document.getElementById('api-key-status').innerText = "Worker password not configured";
+                            document.getElementById('api-key-status').innerText = "Senha do Worker não configurada";
                         } else if (!health.keyConfigured) {
-                            document.getElementById('api-key-status').innerText = "FlyItalyADSB key missing in Worker";
+                            document.getElementById('api-key-status').innerText = "Chave FlyItalyADSB não configurada no Worker";
                         } else if (getWorkerAccessPassword()) {
-                            document.getElementById('api-key-status').innerText = "Checking Worker password";
+                            document.getElementById('api-key-status').innerText = "Verificando senha do Worker";
                             return apiFetch("/auth/check").then(response => {
                                 document.getElementById('api-key-status').innerText = response.ok
-                                    ? "Worker connected"
-                                    : "Enter valid Worker password";
+                                    ? "Worker conectado"
+                                    : "Digite uma senha válida do Worker";
                             });
                         } else {
-                            document.getElementById('api-key-status').innerText = "Worker password required";
+                            document.getElementById('api-key-status').innerText = "Senha do Worker necessária";
                         }
                     } else {
                         document.getElementById('api-key-status').innerText = health.keyConfigured
-                            ? "Key loaded in proxy"
-                            : "Not saved";
+                            ? "Chave carregada no proxy"
+                            : "Não salva";
                     }
                 })
                 .catch(err => {
                     document.getElementById('api-key-status').innerText = API_BASE_URL
-                        ? "Cloudflare Worker unavailable"
-                        : "Proxy unavailable";
+                        ? "Cloudflare Worker indisponível"
+                        : "Proxy indisponível";
                     console.error("Backend health check failed:", err);
                 });
             const initialCallsign = document.getElementById('input-callsign').value;

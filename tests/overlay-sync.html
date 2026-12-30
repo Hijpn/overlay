@@ -43,7 +43,7 @@
     `);
     control.pushSettingsToFirebase();
     assert(control.testWrites.length === 0, "Signed-out controls must not write.");
-    assert(control.document.getElementById("firebase-sync-status").textContent.includes("Sign in"),
+    assert(control.document.getElementById("firebase-sync-status").textContent.includes("Entre com"),
       "Signed-out users must see why synchronization is blocked.");
 
     control.eval(`
@@ -66,7 +66,7 @@
     control.eval('settingsRef.set = async () => { throw new Error("Permission denied"); }');
     control.pushSettingsToFirebase();
     await new Promise(function (resolve) { setTimeout(resolve, 0); });
-    assert(control.document.getElementById("firebase-sync-status").textContent.includes("sync failed"),
+    assert(control.document.getElementById("firebase-sync-status").textContent.includes("sincronização falhou"),
       "A denied write must be reported.");
 
     overlay.eval(`
@@ -79,6 +79,19 @@
     assert(overlay.routeLookups === 0 &&
       overlay.document.getElementById("display-route").textContent.includes("Tokyo"),
     "The overlay must preserve the synchronized route instead of looking it up again.");
+
+    assert(overlay.document.documentElement.lang === "pt-BR" &&
+      overlay.interpretWeatherCode(0).label === "Céu limpo" &&
+      overlay.interpretWeatherCode(2).label === "Parc. nublado" &&
+      overlay.interpretWeatherCode(95).label === "Tempestade" &&
+      overlay.getWindDirection(270) === "O",
+    "Weather conditions and wind directions must be displayed in Portuguese.");
+    overlay.updateFlightTelemetry({ alt_baro: "ground" });
+    assert(overlay.document.getElementById("display-altitude").innerText === "ALT NO SOLO",
+      "Ground altitude must be displayed in Portuguese.");
+    overlay.applySettingsObject({ liveLabel: "CUSTOM LABEL" });
+    assert(overlay.document.getElementById("display-live-label").innerText === "CUSTOM LABEL",
+      "Custom synchronized live labels must be preserved.");
 
     document.getElementById("result").textContent = "All overlay synchronization tests passed.";
   }
