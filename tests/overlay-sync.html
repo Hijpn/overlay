@@ -70,6 +70,7 @@
     "The flight button must synchronize both visibility states.");
     control.document.getElementById("input-callsign").value = "TEST123";
     control.document.getElementById("overlay-design").value = "glass";
+    control.document.getElementById("flight-symbol").value = "airline-code";
     control.document.getElementById("ticker-label-input").value = "NOTÍCIAS";
     control.document.getElementById("ticker-message").value = "Bem-vindos!";
     control.document.getElementById("ticker-speed").value = "90";
@@ -77,9 +78,9 @@
     await new Promise(function (resolve) { setTimeout(resolve, 20); });
     const lastWrite = control.testWrites[control.testWrites.length - 1];
     assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → Naha" &&
-      lastWrite.showFlight === false && lastWrite.overlayDesign === "glass" &&
+      lastWrite.showFlight === false && lastWrite.overlayDesign === "glass" && lastWrite.flightSymbol === "airline-code" &&
       lastWrite.tickerLabel === "NOTÍCIAS" && lastWrite.tickerText === "Bem-vindos!" && lastWrite.tickerSpeed === 90,
-    "The route, visibility, design, ticker message and speed must be synchronized.");
+    "The route, visibility, design, flight symbol, ticker message and speed must be synchronized.");
 
     control.eval('settingsRef.update = async () => { throw new Error("Permission denied"); }');
     control.toggleFlightVisibility();
@@ -98,6 +99,22 @@
       resolveAircraftRoute = async () => { window.routeLookups++; return "N/A → N/A"; };
       refreshSelectedTelemetry = async () => {};
     `);
+    const flag = overlay.document.getElementById("display-flag-img");
+    const airlineCode = overlay.document.getElementById("display-airline-code");
+    overlay.applySettingsObject({ callsign: "JAL921", country: "JP" });
+    assert(!flag.hidden && airlineCode.hidden, "Old settings must default to the country flag.");
+    overlay.applySettingsObject({ flightSymbol: "airline-code", callsign: "jal921" });
+    assert(flag.hidden && !airlineCode.hidden && airlineCode.textContent === "JAL",
+      "The selected flight symbol must show the airline ICAO prefix.");
+    overlay.applySettingsObject({ callsign: "ANA123" });
+    assert(airlineCode.textContent === "ANA", "The code must update when the selected flight changes.");
+    overlay.applySettingsObject({ callsign: "N/A", country: "US" });
+    assert(!flag.hidden && airlineCode.hidden && flag.src.endsWith("/us.png"),
+      "Flights without a recognizable ICAO prefix must fall back to their country flag.");
+    overlay.applySettingsObject({ callsign: "JAL921", flightSymbol: "flag" });
+    assert(!flag.hidden && airlineCode.hidden, "Switching back to the flag must hide the airline code.");
+    overlay.applySettingsObject({ flightSymbol: "invalid" });
+    assert(!flag.hidden && airlineCode.hidden, "Invalid symbol settings must fall back to the flag.");
     assert(overlay.getRouteCityLabel("CTS → NGO") === "Sapporo(CTS) → Nagoya(NGO)" &&
       overlay.getRouteCityLabel("OKD → NKM") === "Sapporo(OKD) → Nagoya(NKM)" &&
       overlay.getRouteCityLabel("Chitose / Tomakomai → Tokoname") === "Sapporo(CTS) → Nagoya(NGO)" &&
@@ -154,6 +171,33 @@
     control.eval('apiFetch = async () => ({ ok: false, status: 404 })');
     assert(await control.realResolveAircraftRoute({ flight: "TEST123", from: "CTS", to: "NGO" }) === "CTS → NGO",
       "A missing route must retain the aircraft-provided fallback.");
+    control.eval(`
+      map = { getCenter: () => ({ lat: 35, lng: 136 }) };
+      aircraftLayer = { clearLayers: () => {} };
+      window.L = {
+        divIcon: () => ({}),
+        marker: () => ({
+          bindTooltip: () => {},
+          on: (event, callback) => { window.selectTestAircraft = callback; },
+          addTo: () => {}
+        })
+      };
+      apiFetch = async () => ({
+        ok: true, json: async () => ({ ac: [{ lat: 35, lon: 136, flight: "ANA123", r: "JA123A" }] })
+      });
+      applyRouteForCallsign = async callsign => { selectedCallsign = callsign; };
+      selectedCallsign = null;
+      radarRefreshInProgress = false;
+    `);
+    await control.refreshRadarFlights();
+    control.selectTestAircraft();
+    assert(control.document.getElementById("display-airline-code").textContent === "ANA" &&
+      control.document.getElementById("display-flag-img").hidden,
+    "Selecting an aircraft on the radar must update the airline code.");
+    await control.refreshRadarFlights();
+    assert(control.document.getElementById("display-airline-code").textContent === "ANA" &&
+      control.document.getElementById("display-flag-img").hidden,
+    "Refreshing the tracked aircraft must retain the selected symbol.");
     const wrapper = overlay.document.getElementById("overlay-wrapper");
     const ticker = overlay.document.getElementById("ticker");
     assert(wrapper.classList.contains("design-default") && ticker.hidden,
@@ -163,6 +207,7 @@
     for (const design of ["journal", "minimal", "glass"]) {
       overlay.applySettingsObject({
         overlayDesign: design,
+        flightSymbol: "airline-code",
         tickerLabel: "<notícias>",
         tickerText: "<aviso> Bem-vindos!",
         tickerSpeed: 90
@@ -175,6 +220,8 @@
         overlay.document.getElementById("ticker-speed").value === "90" &&
         overlay.getComputedStyle(overlay.document.querySelector(".clock-zone")).display !== "none",
       "Each new design must show the local-time label and safely render the synchronized ticker.");
+      assert(!airlineCode.hidden && overlay.getComputedStyle(airlineCode).display !== "none",
+        "The airline code must remain visible in every design.");
     }
     overlay.applySettingsObject({ tickerLabel: "  " });
     assert(overlay.document.getElementById("ticker-label").hidden && !ticker.hidden,

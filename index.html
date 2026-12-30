@@ -442,6 +442,13 @@
             object-fit: cover;
         }
 
+        .airline-code {
+            color: #fff;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
         .flight-main-info {
             display: flex;
             flex-direction: column;
@@ -932,6 +939,15 @@
         </div>
 
         <div class="form-group">
+            <label for="flight-symbol">Símbolo do voo</label>
+            <select id="flight-symbol">
+                <option value="flag">Bandeira do país</option>
+                <option value="airline-code">Sigla da companhia aérea</option>
+            </select>
+            <div class="form-hint">A sigla é identificada pelo indicativo do voo. Se não estiver disponível, a bandeira será exibida.</div>
+        </div>
+
+        <div class="form-group">
             <label for="ticker-label-input">Título fixo do ticker</label>
             <input type="text" id="ticker-label-input" value="AVISOS" placeholder="Ex: AVISOS, NOTÍCIAS...">
             <div class="form-hint">Este texto fica parado no início da faixa. Deixe vazio para ocultá-lo.</div>
@@ -1069,6 +1085,7 @@
             <div class="flight-block">
                 <div class="flag-box">
                     <img id="display-flag-img" src="https://flagcdn.com/w80/jp.png" alt="Bandeira do país" onerror="this.src='https://flagcdn.com/w80/un.png'">
+                    <span class="airline-code" id="display-airline-code" hidden></span>
                 </div>
                 <div class="flight-main-info">
                     <div class="flight-sub-header">
@@ -1223,6 +1240,20 @@
             if (!callsign) return "";
             const prefix = callsign.replace(/[^A-Za-z]/g, '').toUpperCase().substring(0, 3);
             return AIRLINE_MAP[prefix] || prefix;
+        }
+
+        function updateFlightSymbol() {
+            const callsign = document.getElementById('display-callsign').textContent.trim().toUpperCase();
+            const match = callsign.match(/^([A-Z]{3})\s*\d/);
+            const showCode = document.getElementById('flight-symbol').value === 'airline-code' && match;
+            const flag = document.getElementById('display-flag-img');
+            const code = document.getElementById('display-airline-code');
+            const country = document.getElementById('input-country').value.trim() || 'JP';
+            flag.src = `https://flagcdn.com/w80/${country.toLowerCase()}.png`;
+            flag.hidden = !!showCode;
+            code.hidden = !showCode;
+            code.textContent = showCode ? match[1] : '';
+            code.setAttribute('aria-label', showCode ? `Sigla da companhia: ${match[1]}` : '');
         }
 
         function getCityName(value, fallbackCity = "") {
@@ -1703,7 +1734,7 @@
                             document.getElementById('input-aircraft').value = model;
                             document.getElementById('input-country').value = country;
                             document.getElementById('display-aircraft').innerText = model;
-                            document.getElementById('display-flag-img').src = `https://flagcdn.com/w80/${country.toLowerCase()}.png`;
+                            updateFlightSymbol();
                             updateFlightTelemetry(ac);
                             if (ac.from && ac.to) {
                                 const routeStr = `${ac.from} → ${ac.to}`;
@@ -1739,7 +1770,7 @@
                             document.getElementById('display-route').innerHTML = formatRouteWithCities(routeStr);
                             document.getElementById('display-aircraft').innerText = model;
                             updateFlightTelemetry(ac);
-                            document.getElementById('display-flag-img').src = `https://flagcdn.com/w80/${country.toLowerCase()}.png`;
+                            updateFlightSymbol();
 
                             statusEl.innerText = `Acompanhando ${callsign} ao vivo.`;
                             applyRouteForCallsign(callsign, ac, true);
@@ -1895,6 +1926,7 @@
                 showClock: clockIsVisible,
                 showFlight: flightIsVisible,
                 overlayDesign: document.getElementById('overlay-design').value,
+                flightSymbol: document.getElementById('flight-symbol').value,
                 tickerLabel: document.getElementById('ticker-label-input').value.trim(),
                 tickerText: document.getElementById('ticker-message').value,
                 tickerSpeed: Number(document.getElementById('ticker-speed').value),
@@ -1950,6 +1982,14 @@
                     document.getElementById('overlay-design').value = 'default';
                 }
             }
+            if (data.flightSymbol !== undefined) {
+                if (['flag', 'airline-code'].includes(data.flightSymbol)) {
+                    document.getElementById('flight-symbol').value = data.flightSymbol;
+                } else {
+                    console.warn('Símbolo do voo inválido:', data.flightSymbol);
+                    document.getElementById('flight-symbol').value = 'flag';
+                }
+            }
             if (data.tickerText !== undefined) {
                 if (typeof data.tickerText === 'string') {
                     document.getElementById('ticker-message').value = data.tickerText;
@@ -1994,8 +2034,8 @@
             }
             if (data.country) {
                 document.getElementById('input-country').value = data.country;
-                document.getElementById('display-flag-img').src = `https://flagcdn.com/w80/${data.country.toLowerCase()}.png`;
             }
+            if (data.flightSymbol !== undefined || data.callsign || data.country) updateFlightSymbol();
             if (data.aircraft) {
                 document.getElementById('input-aircraft').value = data.aircraft;
                 document.getElementById('display-aircraft').innerText = data.aircraft;
@@ -2010,7 +2050,10 @@
             settingsRef.on("value", (snapshot) => {
                 const data = snapshot.val();
                 if (data) {
-                    applySettingsObject(data);
+                    applySettingsObject({
+                        ...data,
+                        flightSymbol: data.flightSymbol === undefined ? 'flag' : data.flightSymbol
+                    });
 
                     const previousCallsign = selectedCallsign;
                     const callsign = (data.callsign || "").trim().toUpperCase();
