@@ -132,7 +132,8 @@
         }
 
         input[type="text"],
-        input[type="password"] {
+        input[type="password"],
+        select {
             width: 100%;
             padding: 8px 10px;
             border-radius: 6px;
@@ -145,7 +146,8 @@
         }
 
         input[type="text"]:focus,
-        input[type="password"]:focus {
+        input[type="password"]:focus,
+        select:focus {
             border-color: #38bdf8;
         }
 
@@ -573,6 +575,177 @@
             letter-spacing: 0.5px;
         }
 
+        .clock-zone {
+            display: none;
+            color: #94a3b8;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .design-journal .clock-zone,
+        .design-minimal .clock-zone,
+        .design-glass .clock-zone {
+            display: block;
+        }
+
+        .ticker {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            height: 32px;
+            margin-top: 5px;
+            overflow: hidden;
+            color: #fff;
+            background: rgba(6, 21, 45, 0.94);
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .ticker[hidden] {
+            display: none;
+        }
+
+        .ticker-label {
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+            padding: 0 14px;
+            background: #f9a53e;
+            color: #0d1b2a;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .ticker-track {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .ticker-text {
+            display: inline-block;
+            white-space: pre;
+            animation: ticker-scroll var(--ticker-duration, 30s) linear infinite;
+            will-change: transform;
+        }
+
+        @keyframes ticker-scroll {
+            from { transform: translateX(var(--ticker-start, 100vw)); }
+            to { transform: translateX(-100%); }
+        }
+
+        .design-journal .broadcast-bar {
+            background: linear-gradient(110deg, rgba(3, 18, 38, 0.96), rgba(6, 30, 58, 0.94));
+            border-top: 1px solid #1c6b8c;
+            border-bottom: 3px solid #38bdf8;
+            border-radius: 10px 4px 10px 4px;
+        }
+
+        .design-journal .divider-v {
+            background: #38bdf8;
+            width: 1px;
+        }
+
+        .design-journal .ticker {
+            border-bottom: 2px solid #f9a53e;
+        }
+
+        .design-minimal .broadcast-bar {
+            background: rgba(6, 21, 45, 0.58);
+            border-top: 1px solid rgba(255, 255, 255, 0.25);
+            border-bottom: 1px solid #f9a53e;
+            border-radius: 2px;
+            box-shadow: none;
+        }
+
+        .design-minimal .ticker {
+            height: 26px;
+            margin-top: 2px;
+            background: rgba(6, 21, 45, 0.72);
+            border-top: 1px solid #f9a53e;
+            border-radius: 0;
+        }
+
+        .design-minimal .ticker-label {
+            color: #f9a53e;
+            background: transparent;
+            border-right: 1px solid #f9a53e;
+        }
+
+        .design-glass .broadcast-bar {
+            color: #12355a;
+            background: rgba(224, 242, 254, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(6, 21, 45, 0.3);
+        }
+
+        .design-glass .weather-section,
+        .design-glass .flight-block,
+        .design-glass .clock-section,
+        .design-glass .city-title,
+        .design-glass .callsign-text,
+        .design-glass .route-text,
+        .design-glass .route-arrow,
+        .design-glass .weather-details span,
+        .design-glass .aircraft-telemetry span {
+            color: #12355a;
+        }
+
+        .design-glass .condition-text,
+        .design-glass .weather-details,
+        .design-glass .aircraft-telemetry,
+        .design-glass .clock-date,
+        .design-glass .clock-zone {
+            color: #365b7b;
+        }
+
+        .design-glass .weather-icon {
+            filter: drop-shadow(0 1px 2px #365b7b);
+        }
+
+        .design-glass .divider-v {
+            background: rgba(18, 53, 90, 0.35);
+            width: 1px;
+        }
+
+        .design-glass .airline-badge {
+            color: #075985;
+            background: rgba(56, 189, 248, 0.18);
+        }
+
+        .design-glass .flight-main-info a {
+            color: #365b7b !important;
+        }
+
+        .design-glass .flight-block {
+            border-color: rgba(18, 53, 90, 0.3);
+        }
+
+        .design-glass .live-indicator {
+            background: #a82323;
+        }
+
+        .design-glass .live-text,
+        .design-glass .live-icon svg {
+            color: #fff;
+            fill: #fff;
+        }
+
+        .design-glass .ticker {
+            margin-top: 2px;
+            background: rgba(9, 47, 86, 0.94);
+            border-radius: 2px 2px 10px 10px;
+        }
+
+        .design-glass .ticker-label {
+            color: #12355a;
+            background: #a5e3fc;
+        }
+
         @media (max-width: 768px) {
             .broadcast-bar {
                 padding: 0 12px;
@@ -611,7 +784,8 @@
             }
 
             input[type="text"],
-            input[type="password"] {
+            input[type="password"],
+            select {
                 min-width: 0;
                 font-size: 16px;
             }
@@ -710,6 +884,29 @@
             <div class="form-hint" id="firebase-sync-status" role="status"></div>
         </div>
 
+        <div class="form-group">
+            <label for="overlay-design">Modelo da overlay</label>
+            <select id="overlay-design">
+                <option value="default">Padrão</option>
+                <option value="journal">1 - Jornal ao vivo</option>
+                <option value="minimal">3 - Faixa minimalista</option>
+                <option value="glass">5 - Vidro panorâmico</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="ticker-message">Aviso do ticker</label>
+            <input type="text" id="ticker-message" placeholder="Digite o aviso que passará na tela">
+            <div class="form-hint">O ticker aparece nos novos modelos quando há um aviso. Deixe vazio para ocultá-lo.</div>
+        </div>
+
+        <div class="form-group">
+            <label for="ticker-speed">Velocidade do ticker <span id="val-ticker-speed">60 px/s</span></label>
+            <input type="range" id="ticker-speed" min="20" max="160" step="10" value="60"
+                   oninput="updateTickerSpeedLabel()">
+            <div class="form-hint">Clique em Atualizar e sincronizar overlay para aplicar o modelo e o aviso.</div>
+        </div>
+
         <div class="form-row">
             <div class="form-group">
                 <label>Largura da barra <span id="val-width">92%</span></label>
@@ -804,7 +1001,7 @@
     </div>
 
     <!-- Main Broadcast Overlay -->
-    <div class="overlay-wrapper" id="overlay-wrapper">
+    <div class="overlay-wrapper design-default" id="overlay-wrapper">
         <div class="broadcast-bar">
             <!-- Left: Weather Section -->
             <div class="weather-section">
@@ -864,9 +1061,16 @@
                 </div>
 
                 <div class="time-box">
+                    <span class="clock-zone">Horário local</span>
                     <span class="clock-time" id="display-time">00:00</span>
                     <span class="clock-date" id="display-date">--------- --, ----</span>
                 </div>
+            </div>
+        </div>
+        <div class="ticker" id="ticker" hidden>
+            <span class="ticker-label">AVISOS</span>
+            <div class="ticker-track" id="ticker-track">
+                <span class="ticker-text" id="ticker-text"></span>
             </div>
         </div>
     </div>
@@ -1179,6 +1383,42 @@
             const increase = Number(document.getElementById('slider-font-size').value);
             document.getElementById('val-font-size').innerText = `+${increase}px`;
             document.documentElement.style.setProperty('--overlay-font-bump', `${increase}px`);
+        }
+
+        function updateTickerSpeedLabel() {
+            document.getElementById('val-ticker-speed').innerText =
+                `${document.getElementById('ticker-speed').value} px/s`;
+        }
+
+        function updateTickerAnimation() {
+            const track = document.getElementById('ticker-track');
+            const text = document.getElementById('ticker-text');
+            const width = track.clientWidth;
+            if (!width) return;
+
+            const speed = Number(document.getElementById('ticker-speed').value);
+            text.style.setProperty('--ticker-start', `${width}px`);
+            text.style.setProperty('--ticker-duration', `${(width + text.offsetWidth) / speed}s`);
+        }
+
+        function refreshOverlayDesign() {
+            const design = document.getElementById('overlay-design').value;
+            const message = document.getElementById('ticker-message').value;
+            const wrapper = document.getElementById('overlay-wrapper');
+            const text = document.getElementById('ticker-text');
+            wrapper.classList.remove('design-default', 'design-journal', 'design-minimal', 'design-glass');
+            wrapper.classList.add(`design-${design}`);
+            if (text.textContent !== message) text.textContent = message;
+            document.getElementById('ticker').hidden = design === 'default' || !message.trim();
+            updateTickerSpeedLabel();
+            requestAnimationFrame(updateTickerAnimation);
+        }
+
+        window.addEventListener('resize', updateTickerAnimation);
+        if (window.ResizeObserver) {
+            const tickerResizeObserver = new ResizeObserver(updateTickerAnimation);
+            tickerResizeObserver.observe(document.getElementById('ticker-track'));
+            tickerResizeObserver.observe(document.getElementById('ticker-text'));
         }
 
         function updateTelemetryIntervalLabel() {
@@ -1583,6 +1823,9 @@
                 fontSizeIncrease: document.getElementById('slider-font-size').value,
                 showClock: clockIsVisible,
                 showFlight: flightIsVisible,
+                overlayDesign: document.getElementById('overlay-design').value,
+                tickerText: document.getElementById('ticker-message').value,
+                tickerSpeed: Number(document.getElementById('ticker-speed').value),
                 telemetryIntervalSeconds: Number(document.getElementById('slider-telemetry-interval').value)
             };
 
@@ -1625,6 +1868,33 @@
             }
             if (typeof data.showFlight === 'boolean') {
                 setFlightVisibility(data.showFlight);
+            }
+            if (data.overlayDesign !== undefined) {
+                const designs = ['default', 'journal', 'minimal', 'glass'];
+                if (designs.includes(data.overlayDesign)) {
+                    document.getElementById('overlay-design').value = data.overlayDesign;
+                } else {
+                    console.warn('Modelo da overlay inválido:', data.overlayDesign);
+                    document.getElementById('overlay-design').value = 'default';
+                }
+            }
+            if (data.tickerText !== undefined) {
+                if (typeof data.tickerText === 'string') {
+                    document.getElementById('ticker-message').value = data.tickerText;
+                } else {
+                    console.warn('Aviso do ticker inválido:', data.tickerText);
+                }
+            }
+            if (data.tickerSpeed !== undefined) {
+                if (typeof data.tickerSpeed === 'number' && Number.isFinite(data.tickerSpeed) &&
+                    data.tickerSpeed >= 20 && data.tickerSpeed <= 160) {
+                    document.getElementById('ticker-speed').value = String(data.tickerSpeed);
+                } else {
+                    console.warn('Velocidade do ticker inválida:', data.tickerSpeed);
+                }
+            }
+            if (data.overlayDesign !== undefined || data.tickerText !== undefined || data.tickerSpeed !== undefined) {
+                refreshOverlayDesign();
             }
             if (data.telemetryIntervalSeconds !== undefined) {
                 setTelemetryRefreshInterval(data.telemetryIntervalSeconds);

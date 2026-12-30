@@ -68,12 +68,16 @@
       control.testWrites[control.testWrites.length - 1].showFlight === false,
     "The flight button must synchronize both visibility states.");
     control.document.getElementById("input-callsign").value = "TEST123";
+    control.document.getElementById("overlay-design").value = "glass";
+    control.document.getElementById("ticker-message").value = "Bem-vindos!";
+    control.document.getElementById("ticker-speed").value = "90";
     control.pushSettingsToFirebase();
     await new Promise(function (resolve) { setTimeout(resolve, 20); });
     const lastWrite = control.testWrites[control.testWrites.length - 1];
     assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → NAHA" &&
-      lastWrite.showFlight === false,
-    "The asynchronously resolved route and flight visibility must be synchronized.");
+      lastWrite.showFlight === false && lastWrite.overlayDesign === "glass" &&
+      lastWrite.tickerText === "Bem-vindos!" && lastWrite.tickerSpeed === 90,
+    "The route, visibility, design, ticker message and speed must be synchronized.");
 
     control.eval('settingsRef.update = async () => { throw new Error("Permission denied"); }');
     control.toggleFlightVisibility();
@@ -92,6 +96,49 @@
       resolveAircraftRoute = async () => { window.routeLookups++; return "N/A → N/A"; };
       refreshSelectedTelemetry = async () => {};
     `);
+    const wrapper = overlay.document.getElementById("overlay-wrapper");
+    const ticker = overlay.document.getElementById("ticker");
+    assert(wrapper.classList.contains("design-default") && ticker.hidden,
+      "The existing design must remain the default without a ticker.");
+    for (const design of ["journal", "minimal", "glass"]) {
+      overlay.applySettingsObject({
+        overlayDesign: design,
+        tickerText: "<aviso> Bem-vindos!",
+        tickerSpeed: 90
+      });
+      assert(wrapper.classList.contains("design-" + design) && ticker.parentElement === wrapper && !ticker.hidden &&
+        overlay.document.getElementById("ticker-text").textContent === "<aviso> Bem-vindos!" &&
+        overlay.document.getElementById("ticker-text").children.length === 0 &&
+        overlay.document.getElementById("ticker-speed").value === "90" &&
+        overlay.getComputedStyle(overlay.document.querySelector(".clock-zone")).display !== "none",
+      "Each new design must show the local-time label and safely render the synchronized ticker.");
+    }
+    overlay.applySettingsObject({ showClock: false, showFlight: false });
+    assert(overlay.getComputedStyle(ticker).display !== "none",
+      "The ticker must remain visible when the clock and flight are hidden.");
+    const track = overlay.document.getElementById("ticker-track");
+    const tickerText = overlay.document.getElementById("ticker-text");
+    Object.defineProperty(track, "clientWidth", { configurable: true, value: 600 });
+    Object.defineProperty(tickerText, "offsetWidth", { configurable: true, value: 300 });
+    overlay.applySettingsObject({ tickerSpeed: 60 });
+    overlay.updateTickerAnimation();
+    assert(tickerText.style.getPropertyValue("--ticker-duration") === "15s",
+      "Ticker duration must use the visible width, message width, and selected speed.");
+    overlay.applySettingsObject({ tickerSpeed: 120 });
+    overlay.updateTickerAnimation();
+    assert(tickerText.style.getPropertyValue("--ticker-duration") === "7.5s",
+      "Doubling the ticker speed must halve its travel time.");
+    Object.defineProperty(track, "clientWidth", { configurable: true, value: 900 });
+    overlay.dispatchEvent(new Event("resize"));
+    assert(tickerText.style.getPropertyValue("--ticker-duration") === "10s",
+      "Ticker travel time must update when the display width changes.");
+    overlay.applySettingsObject({ tickerText: "  " });
+    assert(ticker.hidden, "An empty ticker message must hide the ticker.");
+    overlay.applySettingsObject({ overlayDesign: "default", tickerText: "Um aviso" });
+    assert(ticker.hidden &&
+      overlay.getComputedStyle(overlay.document.querySelector(".clock-zone")).display === "none",
+    "The default design must remain unchanged, even when a ticker message is saved.");
+
     overlay.setFlightVisibility(true);
     overlay.applySettingsObject({ city: "Nagoya" });
     assert(!overlay.document.getElementById("overlay-wrapper").classList.contains("flight-hidden"),
