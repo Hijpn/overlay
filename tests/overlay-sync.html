@@ -69,6 +69,7 @@
     "The flight button must synchronize both visibility states.");
     control.document.getElementById("input-callsign").value = "TEST123";
     control.document.getElementById("overlay-design").value = "glass";
+    control.document.getElementById("ticker-label-input").value = "NOTÍCIAS";
     control.document.getElementById("ticker-message").value = "Bem-vindos!";
     control.document.getElementById("ticker-speed").value = "90";
     control.pushSettingsToFirebase();
@@ -76,7 +77,7 @@
     const lastWrite = control.testWrites[control.testWrites.length - 1];
     assert(lastWrite.callsign === "TEST123" && lastWrite.route === "Tokyo → NAHA" &&
       lastWrite.showFlight === false && lastWrite.overlayDesign === "glass" &&
-      lastWrite.tickerText === "Bem-vindos!" && lastWrite.tickerSpeed === 90,
+      lastWrite.tickerLabel === "NOTÍCIAS" && lastWrite.tickerText === "Bem-vindos!" && lastWrite.tickerSpeed === 90,
     "The route, visibility, design, ticker message and speed must be synchronized.");
 
     control.eval('settingsRef.update = async () => { throw new Error("Permission denied"); }');
@@ -100,19 +101,31 @@
     const ticker = overlay.document.getElementById("ticker");
     assert(wrapper.classList.contains("design-default") && ticker.hidden,
       "The existing design must remain the default without a ticker.");
+    assert(overlay.document.getElementById("ticker-label-text").textContent === "AVISOS",
+      "Older settings must keep the default ticker label.");
     for (const design of ["journal", "minimal", "glass"]) {
       overlay.applySettingsObject({
         overlayDesign: design,
+        tickerLabel: "<notícias>",
         tickerText: "<aviso> Bem-vindos!",
         tickerSpeed: 90
       });
       assert(wrapper.classList.contains("design-" + design) && ticker.parentElement === wrapper && !ticker.hidden &&
+        overlay.document.getElementById("ticker-label-text").textContent === "<notícias>" &&
+        overlay.document.getElementById("ticker-label-text").children.length === 0 &&
         overlay.document.getElementById("ticker-text").textContent === "<aviso> Bem-vindos!" &&
         overlay.document.getElementById("ticker-text").children.length === 0 &&
         overlay.document.getElementById("ticker-speed").value === "90" &&
         overlay.getComputedStyle(overlay.document.querySelector(".clock-zone")).display !== "none",
       "Each new design must show the local-time label and safely render the synchronized ticker.");
     }
+    overlay.applySettingsObject({ tickerLabel: "  " });
+    assert(overlay.document.getElementById("ticker-label").hidden && !ticker.hidden,
+      "An empty title must hide only the fixed label, not the ticker.");
+    overlay.applySettingsObject({ tickerLabel: "NOTÍCIAS" });
+    assert(!overlay.document.getElementById("ticker-label").hidden &&
+      overlay.document.getElementById("ticker-label-text").textContent === "NOTÍCIAS",
+    "A synchronized title must appear at the start of the ticker.");
     overlay.applySettingsObject({ showClock: false, showFlight: false });
     assert(overlay.getComputedStyle(ticker).display !== "none",
       "The ticker must remain visible when the clock and flight are hidden.");

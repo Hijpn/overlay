@@ -611,12 +611,24 @@
             align-self: stretch;
             display: flex;
             align-items: center;
+            max-width: 40%;
+            min-width: 0;
             padding: 0 14px;
             background: #f9a53e;
             color: #0d1b2a;
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 0.5px;
+        }
+
+        .ticker-label[hidden] {
+            display: none;
+        }
+
+        .ticker-label-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .ticker-track {
@@ -895,6 +907,12 @@
         </div>
 
         <div class="form-group">
+            <label for="ticker-label-input">Título fixo do ticker</label>
+            <input type="text" id="ticker-label-input" value="AVISOS" placeholder="Ex: AVISOS, NOTÍCIAS...">
+            <div class="form-hint">Este texto fica parado no início da faixa. Deixe vazio para ocultá-lo.</div>
+        </div>
+
+        <div class="form-group">
             <label for="ticker-message">Aviso do ticker</label>
             <input type="text" id="ticker-message" placeholder="Digite o aviso que passará na tela">
             <div class="form-hint">O ticker aparece nos novos modelos quando há um aviso. Deixe vazio para ocultá-lo.</div>
@@ -1068,7 +1086,7 @@
             </div>
         </div>
         <div class="ticker" id="ticker" hidden>
-            <span class="ticker-label">AVISOS</span>
+            <span class="ticker-label" id="ticker-label"><span class="ticker-label-text" id="ticker-label-text">AVISOS</span></span>
             <div class="ticker-track" id="ticker-track">
                 <span class="ticker-text" id="ticker-text"></span>
             </div>
@@ -1404,10 +1422,14 @@
         function refreshOverlayDesign() {
             const design = document.getElementById('overlay-design').value;
             const message = document.getElementById('ticker-message').value;
+            const labelValue = document.getElementById('ticker-label-input').value.trim();
             const wrapper = document.getElementById('overlay-wrapper');
+            const label = document.getElementById('ticker-label');
             const text = document.getElementById('ticker-text');
             wrapper.classList.remove('design-default', 'design-journal', 'design-minimal', 'design-glass');
             wrapper.classList.add(`design-${design}`);
+            document.getElementById('ticker-label-text').textContent = labelValue;
+            label.hidden = !labelValue;
             if (text.textContent !== message) text.textContent = message;
             document.getElementById('ticker').hidden = design === 'default' || !message.trim();
             updateTickerSpeedLabel();
@@ -1824,6 +1846,7 @@
                 showClock: clockIsVisible,
                 showFlight: flightIsVisible,
                 overlayDesign: document.getElementById('overlay-design').value,
+                tickerLabel: document.getElementById('ticker-label-input').value.trim(),
                 tickerText: document.getElementById('ticker-message').value,
                 tickerSpeed: Number(document.getElementById('ticker-speed').value),
                 telemetryIntervalSeconds: Number(document.getElementById('slider-telemetry-interval').value)
@@ -1885,6 +1908,13 @@
                     console.warn('Aviso do ticker inválido:', data.tickerText);
                 }
             }
+            if (data.tickerLabel !== undefined) {
+                if (typeof data.tickerLabel === 'string') {
+                    document.getElementById('ticker-label-input').value = data.tickerLabel;
+                } else {
+                    console.warn('Título do ticker inválido:', data.tickerLabel);
+                }
+            }
             if (data.tickerSpeed !== undefined) {
                 if (typeof data.tickerSpeed === 'number' && Number.isFinite(data.tickerSpeed) &&
                     data.tickerSpeed >= 20 && data.tickerSpeed <= 160) {
@@ -1893,7 +1923,8 @@
                     console.warn('Velocidade do ticker inválida:', data.tickerSpeed);
                 }
             }
-            if (data.overlayDesign !== undefined || data.tickerText !== undefined || data.tickerSpeed !== undefined) {
+            if (data.overlayDesign !== undefined || data.tickerLabel !== undefined ||
+                data.tickerText !== undefined || data.tickerSpeed !== undefined) {
                 refreshOverlayDesign();
             }
             if (data.telemetryIntervalSeconds !== undefined) {
