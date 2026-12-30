@@ -98,7 +98,33 @@
       window.routeLookups = 0;
       resolveAircraftRoute = async () => { window.routeLookups++; return "N/A → N/A"; };
       refreshSelectedTelemetry = async () => {};
+      window.airlineRequests = [];
+      fetch = url => new Promise(resolve => window.airlineRequests.push({ url, resolve }));
     `);
+    overlay.applySettingsObject({ callsign: "JNA123" });
+    assert(overlay.document.getElementById("display-airline").textContent === "Jin Air" &&
+      overlay.airlineRequests.length === 0,
+    "Jin Air must be identified even without a network lookup.");
+    overlay.applySettingsObject({ callsign: "SVA123" });
+    overlay.applySettingsObject({ callsign: "SVA456" });
+    assert(overlay.airlineRequests.length === 1 &&
+      overlay.airlineRequests[0].url === "https://soaringsymbols.org/api/airlines/SVA",
+    "Unrecognized airlines must share a lookup using only their ICAO code.");
+    overlay.airlineRequests[0].resolve({ ok: true, json: async () => ({ icao: "SVA", name: "Saudia" }) });
+    await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    assert(overlay.document.getElementById("display-airline").textContent === "Saudia",
+      "The full name must appear after the lookup for the current flight.");
+    overlay.applySettingsObject({ callsign: "ZZZ123" });
+    overlay.applySettingsObject({ callsign: "JNA123" });
+    overlay.airlineRequests[1].resolve({ ok: true, json: async () => ({ icao: "ZZZ", name: "Old airline" }) });
+    await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    assert(overlay.document.getElementById("display-airline").textContent === "Jin Air",
+      "A late response must not replace the current flight's airline.");
+    overlay.applySettingsObject({ callsign: "YYY123" });
+    overlay.airlineRequests[2].resolve({ ok: false, status: 404 });
+    await new Promise(function (resolve) { setTimeout(resolve, 0); });
+    assert(overlay.document.getElementById("display-airline").textContent === "YYY",
+      "An airline missing from the catalog must retain its ICAO code.");
     const flag = overlay.document.getElementById("display-flag-img");
     const airlineCode = overlay.document.getElementById("display-airline-code");
     overlay.applySettingsObject({ callsign: "JAL921", country: "JP" });
@@ -183,7 +209,7 @@
         })
       };
       apiFetch = async () => ({
-        ok: true, json: async () => ({ ac: [{ lat: 35, lon: 136, flight: "ANA123", r: "JA123A" }] })
+        ok: true, json: async () => ({ ac: [{ lat: 35, lon: 136, flight: "JNA123", r: "HL1234" }] })
       });
       applyRouteForCallsign = async callsign => { selectedCallsign = callsign; };
       selectedCallsign = null;
@@ -191,11 +217,12 @@
     `);
     await control.refreshRadarFlights();
     control.selectTestAircraft();
-    assert(control.document.getElementById("display-airline-code").textContent === "ANA" &&
+    assert(control.document.getElementById("display-airline-code").textContent === "JNA" &&
+      control.document.getElementById("display-airline").textContent === "Jin Air" &&
       control.document.getElementById("display-flag-img").hidden,
-    "Selecting an aircraft on the radar must update the airline code.");
+    "Selecting an aircraft on the radar must update its airline code and full name.");
     await control.refreshRadarFlights();
-    assert(control.document.getElementById("display-airline-code").textContent === "ANA" &&
+    assert(control.document.getElementById("display-airline-code").textContent === "JNA" &&
       control.document.getElementById("display-flag-img").hidden,
     "Refreshing the tracked aircraft must retain the selected symbol.");
     const wrapper = overlay.document.getElementById("overlay-wrapper");

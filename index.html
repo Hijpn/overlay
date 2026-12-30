@@ -1228,7 +1228,7 @@
             "JAL": "Japan Airlines", "ANA": "All Nippon Airways", "EVA": "EVA Air",
             "CAL": "China Airlines", "FDA": "Fuji Dream Airlines", "SKY": "Skymark",
             "ADO": "Air Do", "SNJ": "Solaseed Air", "SFJ": "StarFlyer",
-            "APJ": "Peach Aviation", "JJP": "Jetstar Japan", "KAL": "Korean Air",
+            "APJ": "Peach Aviation", "JJP": "Jetstar Japan", "KAL": "Korean Air", "JNA": "Jin Air",
             "AAR": "Asiana Airlines", "CPA": "Cathay Pacific", "SIA": "Singapore Airlines",
             "THA": "Thai Airways", "UAL": "United Airlines", "DAL": "Delta Air Lines",
             "AAL": "American Airlines"
@@ -1240,6 +1240,44 @@
             if (!callsign) return "";
             const prefix = callsign.replace(/[^A-Za-z]/g, '').toUpperCase().substring(0, 3);
             return AIRLINE_MAP[prefix] || prefix;
+        }
+
+        const airlineNameLookups = new Map();
+
+        function updateDisplayedAirline(callsign) {
+            const display = document.getElementById('display-airline');
+            display.textContent = getAirlineName(callsign);
+            const match = callsign.trim().toUpperCase().match(/^([A-Z]{3})\s*\d/);
+            if (!match || AIRLINE_MAP[match[1]]) return;
+
+            const code = match[1];
+            if (!airlineNameLookups.has(code)) {
+                const lookup = fetch(`https://soaringsymbols.org/api/airlines/${code}`)
+                    .then(response => {
+                        if (response.status === 404) return null;
+                        if (!response.ok) throw new Error(`Airline lookup HTTP ${response.status}`);
+                        return response.json();
+                    })
+                    .then(airline => {
+                        if (airline === null) return null;
+                        if (airline.icao !== code || typeof airline.name !== 'string' || !airline.name.trim()) {
+                            throw new Error(`Invalid airline lookup response for ${code}`);
+                        }
+                        return airline.name.trim();
+                    })
+                    .catch(error => {
+                        airlineNameLookups.delete(code);
+                        console.error('Could not look up airline name:', error);
+                        return null;
+                    });
+                airlineNameLookups.set(code, lookup);
+            }
+            airlineNameLookups.get(code).then(name => {
+                if (name && document.getElementById('display-callsign').textContent.trim().toUpperCase() ===
+                    callsign.trim().toUpperCase()) {
+                    display.textContent = name;
+                }
+            });
         }
 
         function updateFlightSymbol() {
@@ -1766,7 +1804,7 @@
                             document.getElementById('input-route').value = routeStr;
 
                             document.getElementById('display-callsign').innerText = callsign;
-                            document.getElementById('display-airline').innerText = getAirlineName(callsign);
+                            updateDisplayedAirline(callsign);
                             document.getElementById('display-route').innerHTML = formatRouteWithCities(routeStr);
                             document.getElementById('display-aircraft').innerText = model;
                             updateFlightTelemetry(ac);
@@ -2026,7 +2064,7 @@
             if (data.callsign) {
                 document.getElementById('input-callsign').value = data.callsign;
                 document.getElementById('display-callsign').innerText = data.callsign;
-                document.getElementById('display-airline').innerText = getAirlineName(data.callsign);
+                updateDisplayedAirline(data.callsign);
             }
             if (data.route) {
                 document.getElementById('input-route').value = data.route;
