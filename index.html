@@ -909,6 +909,175 @@
                 display: none;
             }
         }
+
+        .overlay-wrapper.design-cockpit {
+            top: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+            grid-template-rows: clamp(68px, 5vw, 82px) 1fr var(--bar-height);
+            pointer-events: none;
+        }
+
+        .design-cockpit::before,
+        .design-cockpit::after {
+            content: "";
+            background: rgba(6, 21, 45, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .design-cockpit::before {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 100vw;
+            height: clamp(68px, 5vw, 82px);
+            transform: translateX(-50%);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+        }
+
+        .design-cockpit::after {
+            grid-area: 3 / 1 / 4 / 3;
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            border-radius: 8px;
+        }
+
+        .design-cockpit .broadcast-bar {
+            display: contents;
+        }
+
+        #overlay-wrapper.design-cockpit .divider-v {
+            display: none;
+        }
+
+        .design-cockpit .weather-section,
+        .design-cockpit .clock-section,
+        .design-cockpit .flight-block,
+        .design-cockpit .ticker {
+            position: relative;
+            z-index: 1;
+        }
+
+        .design-cockpit .weather-section {
+            grid-area: 1 / 1 / 2 / 2;
+        }
+
+        .design-cockpit .weather-info {
+            flex-direction: row;
+            align-items: center;
+            gap: clamp(8px, 1.5vw, 20px);
+        }
+
+        .design-cockpit .city-title {
+            margin: 0;
+            color: #fff;
+        }
+
+        .design-cockpit .condition-text,
+        .design-cockpit .weather-details,
+        .design-cockpit .clock-date {
+            display: none;
+        }
+
+        .design-cockpit .clock-section {
+            grid-area: 1 / 2 / 2 / 3;
+        }
+
+        .design-cockpit .clock-zone {
+            display: block;
+        }
+
+        .design-cockpit .live-indicator {
+            background: #e60012;
+            border-color: #e60012;
+            border-radius: 8px;
+        }
+
+        .design-cockpit .live-icon {
+            width: 10px;
+            height: 10px;
+            flex: 0 0 10px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .design-cockpit .live-icon svg {
+            display: none;
+        }
+
+        .design-cockpit .live-text {
+            color: #fff;
+        }
+
+        .design-cockpit .flight-block {
+            grid-area: 3 / 1 / 4 / 2;
+            justify-content: flex-start;
+            padding: 8px clamp(8px, 1.5vw, 20px);
+            border: 0;
+        }
+
+        .design-cockpit .flight-main-info a {
+            pointer-events: auto;
+        }
+
+        .design-cockpit .ticker {
+            grid-area: 3 / 2 / 4 / 3;
+            align-self: stretch;
+            height: auto;
+            margin: 8px 0;
+            padding-right: 10px;
+            background: transparent;
+            border-left: 1px solid #f9a53e;
+            border-radius: 0;
+        }
+
+        .design-cockpit .ticker-label {
+            align-self: center;
+            margin: 0 12px;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+
+        #overlay-wrapper.design-cockpit.flight-hidden .ticker,
+        .design-cockpit.ticker-hidden .flight-block {
+            grid-column: 1 / 3;
+        }
+
+        #overlay-wrapper.design-cockpit.flight-hidden .ticker {
+            border-left: 0;
+        }
+
+        .design-cockpit.flight-hidden.ticker-hidden::after {
+            display: none;
+        }
+
+        @media (max-width: 700px) {
+            .overlay-wrapper.design-cockpit {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                grid-template-rows: 68px 1fr auto auto;
+            }
+
+            .design-cockpit::after {
+                grid-area: 3 / 1 / 5 / 3;
+            }
+
+            .design-cockpit .flight-block {
+                grid-area: 3 / 1 / 4 / 3;
+                min-height: var(--bar-height);
+            }
+
+            .design-cockpit .ticker {
+                grid-area: 4 / 1 / 5 / 3;
+                min-height: 32px;
+                margin: 0 8px 8px;
+                border-top: 1px solid rgba(249, 165, 62, 0.6);
+                border-left: 0;
+            }
+
+            .design-cockpit .ticker-label {
+                margin-left: 0;
+            }
+        }
     </style>
 </head>
 <body>
@@ -935,6 +1104,7 @@
                 <option value="journal">1 - Jornal ao vivo</option>
                 <option value="minimal">3 - Faixa minimalista</option>
                 <option value="glass">5 - Vidro panorâmico</option>
+                <option value="cockpit">Cockpit Glass</option>
             </select>
         </div>
 
@@ -1544,12 +1714,15 @@
             const wrapper = document.getElementById('overlay-wrapper');
             const label = document.getElementById('ticker-label');
             const text = document.getElementById('ticker-text');
-            wrapper.classList.remove('design-default', 'design-journal', 'design-minimal', 'design-glass');
+            wrapper.classList.remove('design-default', 'design-journal', 'design-minimal', 'design-glass', 'design-cockpit');
             wrapper.classList.add(`design-${design}`);
             document.getElementById('ticker-label-text').textContent = labelValue;
             label.hidden = !labelValue;
             if (text.textContent !== message) text.textContent = message;
             document.getElementById('ticker').hidden = design === 'default' || !message.trim();
+            wrapper.classList.toggle('ticker-hidden', document.getElementById('ticker').hidden);
+            document.querySelector('.clock-zone').textContent = design === 'cockpit' ? 'Japão' : 'Horário local';
+            updateClock();
             updateTickerSpeedLabel();
             requestAnimationFrame(updateTickerAnimation);
         }
@@ -2012,7 +2185,7 @@
                 setFlightVisibility(data.showFlight);
             }
             if (data.overlayDesign !== undefined) {
-                const designs = ['default', 'journal', 'minimal', 'glass'];
+                const designs = ['default', 'journal', 'minimal', 'glass', 'cockpit'];
                 if (designs.includes(data.overlayDesign)) {
                     document.getElementById('overlay-design').value = data.overlayDesign;
                 } else {
@@ -2110,11 +2283,14 @@
 
         function updateClock() {
             const now = new Date();
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            document.getElementById('display-time').innerText = `${hours}:${minutes}`;
+            const isCockpit = document.getElementById('overlay-wrapper').classList.contains('design-cockpit');
+            const timeZone = isCockpit ? 'Asia/Tokyo' : undefined;
+            const time = isCockpit
+                ? now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
+                : `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            document.getElementById('display-time').innerText = time;
 
-            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            const options = { month: 'short', day: 'numeric', year: 'numeric', timeZone };
             document.getElementById('display-date').innerText = now.toLocaleDateString('pt-BR', options);
         }
 
