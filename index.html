@@ -964,8 +964,21 @@
 
         .design-cockpit .weather-info {
             flex-direction: row;
-            align-items: center;
-            gap: clamp(8px, 1.5vw, 20px);
+            align-items: baseline;
+            gap: clamp(6px, 1vw, 14px);
+            min-width: 0;
+            white-space: nowrap;
+        }
+
+        .design-cockpit .weather-flip {
+            display: block;
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .design-cockpit .main-temp {
+            font-size: clamp(calc(13px + var(--overlay-font-bump)), calc(1.35vw + var(--overlay-font-bump)), calc(17px + var(--overlay-font-bump)));
         }
 
         .design-cockpit .city-title {
@@ -974,9 +987,12 @@
         }
 
         .design-cockpit .condition-text,
-        .design-cockpit .weather-details,
-        .design-cockpit .clock-date {
+        .design-cockpit .weather-details {
             display: none;
+        }
+
+        .design-cockpit .clock-date {
+            margin-top: 2px;
         }
 
         .design-cockpit .clock-section {
@@ -1077,6 +1093,29 @@
             .design-cockpit .ticker-label {
                 margin-left: 0;
             }
+
+            .design-cockpit .clock-date {
+                font-size: 9px;
+                letter-spacing: 0;
+            }
+        }
+
+        .weather-flip {
+            display: none;
+            margin-top: 3px;
+            color: #cbd5e1;
+            font-size: clamp(calc(11px + var(--overlay-font-bump)), calc(1.1vw + var(--overlay-font-bump)), calc(14px + var(--overlay-font-bump)));
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .weather-flip.flipping {
+            animation: weather-flip 0.6s ease;
+        }
+
+        @keyframes weather-flip {
+            from { transform: perspective(200px) rotateX(-90deg); opacity: 0; }
+            to { transform: perspective(200px) rotateX(0); opacity: 1; }
         }
     </style>
 </head>
@@ -1252,6 +1291,7 @@
                         &bull;
                         Pres: <span id="display-pressure">---- hPa</span>
                     </div>
+                    <div class="weather-flip" id="weather-flip">Carregando...</div>
                 </div>
             </div>
 
@@ -2059,11 +2099,59 @@
         const weatherIcons = {
             clear: `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="14" fill="#FDB813"/><g stroke="#FDB813" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="12"/><line x1="32" y1="52" x2="32" y2="58"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="52" y1="32" x2="58" y2="32"/><line x1="13.6" y1="13.6" x2="17.8" y2="17.8"/><line x1="46.2" y1="46.2" x2="50.4" y2="50.4"/><line x1="13.6" y1="50.4" x2="17.8" y2="46.2"/><line x1="46.2" y1="17.8" x2="50.4" y2="13.6"/></g></svg>`,
             partlyCloudy: `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="24" cy="24" r="11" fill="#FDB813"/><g stroke="#FDB813" stroke-width="3" stroke-linecap="round"><line x1="24" y1="6" x2="24" y2="10"/><line x1="6" y1="24" x2="10" y2="24"/><line x1="11" y1="11" x2="14" y2="14"/><line x1="37" y1="11" x2="34" y2="14"/><line x1="11" y1="37" x2="14" y2="34"/></g><path d="M46 46H22a10 10 0 0 1-1.5-19.9A13 13 0 0 1 45.8 29 8.5 8.5 0 0 1 46 46z" fill="#ffffff"/></svg>`,
+            clearNight: `<svg viewBox="0 0 64 64" width="100%" height="100%"><path d="M40 8a24 24 0 1 0 16 34A20 20 0 0 1 40 8z" fill="#fde68a"/></svg>`,
+            partlyCloudyNight: `<svg viewBox="0 0 64 64" width="100%" height="100%"><path d="M24 6a16 16 0 1 0 13 24A14 14 0 0 1 24 6z" fill="#fde68a"/><path d="M46 46H22a10 10 0 0 1-1.5-19.9A13 13 0 0 1 45.8 29 8.5 8.5 0 0 1 46 46z" fill="#ffffff"/></svg>`,
             cloudy: `<svg viewBox="0 0 64 64" width="100%" height="100%"><path d="M48 46H18a11 11 0 0 1-1.6-21.9A14 14 0 0 1 43.8 27 9.5 9.5 0 0 1 48 46z" fill="#e2e8f0"/></svg>`,
             rain: `<svg viewBox="0 0 64 64" width="100%" height="100%"><path d="M48 40H18a11 11 0 0 1-1.6-21.9A14 14 0 0 1 43.8 21 9.5 9.5 0 0 1 48 40z" fill="#cbd5e1"/><g stroke="#38bdf8" stroke-width="3" stroke-linecap="round"><line x1="22" y1="46" x2="19" y2="54"/><line x1="32" y1="46" x2="29" y2="54"/><line x1="42" y1="46" x2="39" y2="54"/></g></svg>`
         };
 
-        document.getElementById('weather-icon').innerHTML = weatherIcons.partlyCloudy;
+        const WEATHER_REFRESH_MS = 30 * 60 * 1000;
+        const WEATHER_FLIP_MS = 30 * 1000;
+        let currentWeatherCode = 2;
+        let renderedWeatherIcon = null;
+        let weatherFlipIndex = 0;
+
+        // Approximate solar elevation, so the icon changes at sunrise/sunset without an API call.
+        function isDaytime(lat, lon, date) {
+            const rad = Math.PI / 180;
+            const days = date.getTime() / 86400000 - 10957.5;
+            const anomaly = (357.529 + 0.98560028 * days) * rad;
+            const sunLon = (280.459 + 0.98564736 * days +
+                1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) * rad;
+            const tilt = 23.439 * rad;
+            const rightAscension = Math.atan2(Math.cos(tilt) * Math.sin(sunLon), Math.cos(sunLon));
+            const declination = Math.asin(Math.sin(tilt) * Math.sin(sunLon));
+            const hourAngle = (280.46061837 + 360.98564736629 * days + lon) * rad - rightAscension;
+            const elevation = Math.asin(Math.sin(lat * rad) * Math.sin(declination) +
+                Math.cos(lat * rad) * Math.cos(declination) * Math.cos(hourAngle));
+            return elevation > -0.833 * rad;
+        }
+
+        function renderWeatherIcon() {
+            const icon = interpretWeatherCode(currentWeatherCode, isDaytime(currentLat, currentLon, new Date())).icon;
+            if (icon === renderedWeatherIcon) return;
+            renderedWeatherIcon = icon;
+            document.getElementById('weather-icon').innerHTML = icon;
+        }
+
+        function renderWeatherFlip() {
+            const text = id => document.getElementById(id).textContent;
+            const items = [
+                text('display-condition'),
+                `Vento: ${text('display-wind')}`,
+                `Pres: ${text('display-pressure')}`
+            ];
+            document.getElementById('weather-flip').textContent = items[weatherFlipIndex % items.length];
+        }
+
+        function flipWeather() {
+            weatherFlipIndex++;
+            renderWeatherFlip();
+            const element = document.getElementById('weather-flip');
+            element.classList.remove('flipping');
+            void element.offsetWidth;
+            element.classList.add('flipping');
+        }
 
         function toggleChroma() {
             document.body.classList.toggle('chroma-green');
@@ -2075,15 +2163,17 @@
             return dirs[Math.round(deg / 45) % 8];
         }
 
-        function interpretWeatherCode(code) {
-            if (code === 0) return { label: "Céu limpo", icon: weatherIcons.clear };
-            if (code === 1 || code === 2) return { label: "Parc. nublado", icon: weatherIcons.partlyCloudy };
+        function interpretWeatherCode(code, isDay = true) {
+            const clear = isDay ? weatherIcons.clear : weatherIcons.clearNight;
+            const partlyCloudy = isDay ? weatherIcons.partlyCloudy : weatherIcons.partlyCloudyNight;
+            if (code === 0) return { label: "Céu limpo", icon: clear };
+            if (code === 1 || code === 2) return { label: "Parc. nublado", icon: partlyCloudy };
             if (code === 3) return { label: "Encoberto", icon: weatherIcons.cloudy };
             if (code >= 45 && code <= 48) return { label: "Nevoeiro", icon: weatherIcons.cloudy };
             if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: "Chuva", icon: weatherIcons.rain };
             if (code >= 71 && code <= 77) return { label: "Neve", icon: weatherIcons.cloudy };
             if (code >= 95) return { label: "Tempestade", icon: weatherIcons.rain };
-            return { label: "Parc. nublado", icon: weatherIcons.partlyCloudy };
+            return { label: "Parc. nublado", icon: partlyCloudy };
         }
 
         async function fetchAndApplyWeather(city) {
@@ -2122,9 +2212,11 @@
 
                 document.getElementById('display-temp').innerText = `${temp}°C`;
                 document.getElementById('display-condition').innerText = info.label;
-                document.getElementById('weather-icon').innerHTML = info.icon;
                 document.getElementById('display-wind').innerText = `${windSpeed} km/h ${windDir}`;
                 document.getElementById('display-pressure').innerText = `${pressure} hPa`;
+                currentWeatherCode = cur.weather_code;
+                renderWeatherIcon();
+                renderWeatherFlip();
 
                 statusEl.innerText = `Tempo atualizado para ${name}.`;
             } catch (err) {
@@ -2254,8 +2346,11 @@
                 setTelemetryRefreshInterval(data.telemetryIntervalSeconds);
             }
             if (data.city) {
-                document.getElementById('input-city').value = data.city;
+                const cityInput = document.getElementById('input-city');
+                const cityChanged = data.city !== cityInput.value;
+                cityInput.value = data.city;
                 document.getElementById('display-city-name').innerText = data.city;
+                if (cityChanged && !IS_CONTROL_MODE) fetchAndApplyWeather(data.city);
             }
             if (data.callsign) {
                 document.getElementById('input-callsign').value = data.callsign;
@@ -2315,11 +2410,16 @@
 
             const options = { month: 'short', day: 'numeric', year: 'numeric', timeZone };
             document.getElementById('display-date').innerText = now.toLocaleDateString('pt-BR', options);
+            renderWeatherIcon();
         }
 
         setTelemetryRefreshInterval(telemetryIntervalSeconds);
         setInterval(updateClock, 1000);
         updateClock();
+        setInterval(flipWeather, WEATHER_FLIP_MS);
+        if (!IS_CONTROL_MODE) {
+            setInterval(() => fetchAndApplyWeather(document.getElementById('input-city').value), WEATHER_REFRESH_MS);
+        }
         window.onload = () => {
             document.getElementById('api-key-status').innerText = "Não salva";
             if (API_BASE_URL) {

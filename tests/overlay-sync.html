@@ -275,6 +275,25 @@
       overlay.document.querySelector(".clock-zone").textContent === "Japão" &&
       overlay.document.getElementById("display-time").innerText === "08:30",
     "Cockpit Glass must show the ticker, cities and codes, and Japan time regardless of local timezone.");
+    assert(overlay.getComputedStyle(overlay.document.getElementById("display-date")).display !== "none",
+      "Cockpit Glass must show the date.");
+    const flip = overlay.document.getElementById("weather-flip");
+    overlay.document.getElementById("display-condition").textContent = "Céu limpo";
+    overlay.document.getElementById("display-wind").textContent = "11 km/h NO";
+    overlay.document.getElementById("display-pressure").textContent = "1009 hPa";
+    overlay.eval("weatherFlipIndex = 0; renderWeatherFlip()");
+    const flipped = [flip.textContent];
+    for (let i = 0; i < 3; i++) {
+      overlay.flipWeather();
+      flipped.push(flip.textContent);
+    }
+    assert(flipped.join("|") === "Céu limpo|Vento: 11 km/h NO|Pres: 1009 hPa|Céu limpo",
+      "The weather flip must cycle through condition, wind, and pressure.");
+    assert(overlay.isDaytime(35.18, 136.9, new overlay.originalDate("2027-06-01T03:00:00Z")) &&
+      !overlay.isDaytime(35.18, 136.9, new overlay.originalDate("2027-06-01T15:00:00Z")) &&
+      !overlay.isDaytime(35.18, 136.9, new overlay.originalDate("2027-12-01T09:00:00Z")) &&
+      overlay.interpretWeatherCode(0, false).icon !== overlay.interpretWeatherCode(0, true).icon,
+    "Night in Japan must use the moon icon.");
     overlay.applySettingsObject({ tickerText: "", showFlight: false });
     assert(ticker.hidden && wrapper.classList.contains("ticker-hidden") &&
       overlay.getComputedStyle(overlay.document.querySelector(".flight-block")).display === "none",
