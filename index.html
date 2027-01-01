@@ -681,6 +681,80 @@
             border-bottom: 2px solid #f9a53e;
         }
 
+        /* "Cores da companhia": journal layout painted with the airline colors */
+        .design-airline .clock-zone {
+            display: block;
+        }
+
+        .design-airline .broadcast-bar,
+        .design-airline .ticker {
+            background: var(--airline-bg);
+            border: 4px solid var(--airline-border);
+            border-radius: 10px;
+            box-shadow: 0 0 0 4px var(--airline-outer);
+            color: var(--airline-text);
+        }
+
+        .design-airline .ticker {
+            height: max(40px, calc(var(--ticker-font-size, 13px) * 1.8 + 8px));
+            margin-top: 12px;
+        }
+
+        .design-airline .ticker[hidden] {
+            display: none;
+        }
+
+        .design-airline .ticker-label {
+            background: var(--airline-border);
+            color: var(--airline-border-text);
+        }
+
+        .design-airline .broadcast-bar :is(.city-title, .main-temp, .condition-text, .weather-details,
+            .weather-details span, .callsign-text, .airline-badge, .route-text, .route-arrow,
+            .aircraft-telemetry, .aircraft-telemetry span, .clock-zone, .clock-time, .clock-date, a) {
+            color: var(--airline-text);
+        }
+
+        .design-airline .airline-badge {
+            background: transparent;
+            border-color: var(--airline-text);
+        }
+
+        .design-airline .weather-details {
+            flex-wrap: wrap;
+            row-gap: 0;
+            white-space: normal;
+        }
+
+        .design-airline .divider-v {
+            background: var(--airline-text);
+            opacity: 0.4;
+        }
+
+        .design-airline .flag-box:has(.airline-code:not([hidden])) {
+            width: auto;
+            min-width: clamp(38px, 4vw, 48px);
+            padding: 0 6px;
+            background: var(--airline-text);
+        }
+
+        .design-airline .airline-code {
+            color: var(--airline-bg);
+        }
+
+        .design-airline .live-indicator {
+            background: #e60012;
+            border-color: #ffffff;
+        }
+
+        .design-airline .live-icon svg {
+            fill: #ffffff;
+        }
+
+        .design-airline .live-text {
+            color: #ffffff;
+        }
+
         .design-minimal .broadcast-bar {
             background: rgba(6, 21, 45, 0.58);
             border-top: 1px solid rgba(255, 255, 255, 0.25);
@@ -1144,6 +1218,7 @@
                 <option value="minimal">3 - Faixa minimalista</option>
                 <option value="glass">5 - Vidro panorâmico</option>
                 <option value="cockpit">Cockpit Glass</option>
+                <option value="airline">Cores da companhia</option>
             </select>
         </div>
 
@@ -1450,6 +1525,41 @@
             "AAL": "American Airlines"
         };
 
+        // [background, border, outer border]
+        const AIRLINE_COLORS = {
+            "ANA": ["#0a2f7a", "#38bdf8"], "JAL": ["#c8102e", "#ffffff"], "JLJ": ["#c8102e", "#ffffff"],
+            "SKY": ["#0b2a6f", "#ffd200"], "APJ": ["#a3006b", "#ff8fc8"], "JJP": ["#ff6a13", "#111111"],
+            "SNJ": ["#8dc63f", "#ffffff"], "SFJ": ["#111111", "#ffffff"], "ADO": ["#1e8fd5", "#ffd200"],
+            "IBX": ["#1f4fa8"], "KAL": ["#7cc7e8", "#ffffff"], "JNA": ["#1a1a4b", "#a4d233"],
+            "CPA": ["#005d63"], "EVA": ["#00674b", "#f58220"], "SIA": ["#0a1f5c", "#f5a800"],
+            "CAL": ["#002f6c", "#e8a0bf"], "CCA": ["#b1001e", "#ffffff"], "UAL": ["#002244", "#0057b8"],
+            "DAL": ["#0b2a5b", "#c8102e"], "CSN": ["#0047bb", "#ffffff", "#e4002b"],
+            "CES": ["#0a2a66", "#ffffff", "#d0021b"], "AAR": ["#6d7075", "#e4002b", "#ffb81c"],
+            "THA": ["#4b1964", "#d4a017", "#d6006d"], "AAL": ["#0078d2", "#ffffff", "#c8102e"]
+        };
+        const DEFAULT_AIRLINE_COLORS = ["#1e293b", "#94a3b8"];
+
+        function getReadableTextColor(hex) {
+            const [r, g, b] = [1, 3, 5].map(start => {
+                const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+                return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#0d1b2a" : "#ffffff";
+        }
+
+        function applyAirlineColors() {
+            const match = document.getElementById('display-callsign').textContent.trim().toUpperCase()
+                .match(/^([A-Z]{3})\s*\d/);
+            const [background, border = background, outer = "transparent"] =
+                (match && AIRLINE_COLORS[match[1]]) || DEFAULT_AIRLINE_COLORS;
+            const style = document.getElementById('overlay-wrapper').style;
+            style.setProperty('--airline-bg', background);
+            style.setProperty('--airline-border', border);
+            style.setProperty('--airline-outer', outer);
+            style.setProperty('--airline-text', getReadableTextColor(background));
+            style.setProperty('--airline-border-text', getReadableTextColor(border));
+        }
+
         let selectedCallsign = null; // Guarda o voo selecionado para atualizar em tempo real
 
         function getAirlineName(callsign) {
@@ -1508,6 +1618,7 @@
             code.hidden = !showCode;
             code.textContent = showCode ? match[1] : '';
             code.setAttribute('aria-label', showCode ? `Sigla da companhia: ${match[1]}` : '');
+            applyAirlineColors();
         }
 
         function getCityName(value, fallbackCity = "") {
@@ -1767,14 +1878,17 @@
             const wrapper = document.getElementById('overlay-wrapper');
             const label = document.getElementById('ticker-label');
             const text = document.getElementById('ticker-text');
-            wrapper.classList.remove('design-default', 'design-journal', 'design-minimal', 'design-glass', 'design-cockpit');
+            wrapper.classList.remove('design-default', 'design-journal', 'design-minimal',             'design-glass', 'design-cockpit', 'design-airline');
             wrapper.classList.add(`design-${design}`);
+                        if (design === 'airline') wrapper.classList.add('design-journal');
+                        applyAirlineColors();
             document.getElementById('ticker-label-text').textContent = labelValue;
             label.hidden = !labelValue;
             if (text.textContent !== message) text.textContent = message;
             document.getElementById('ticker').hidden = design === 'default' || !message.trim();
             wrapper.classList.toggle('ticker-hidden', document.getElementById('ticker').hidden);
-            document.querySelector('.clock-zone').textContent = design === 'cockpit' ? 'Japão' : 'Horário local';
+            document.querySelector('.clock-zone').textContent =
+                design === 'cockpit' || design === 'airline' ? 'Japão' : 'Horário local';
             updateClock();
             updateTickerSpeedLabel();
             requestAnimationFrame(updateTickerAnimation);
@@ -2291,7 +2405,7 @@
                 setFlightVisibility(data.showFlight);
             }
             if (data.overlayDesign !== undefined) {
-                const designs = ['default', 'journal', 'minimal', 'glass', 'cockpit'];
+                const designs = ['default', 'journal', 'minimal', 'glass', 'cockpit', 'airline'];
                 if (designs.includes(data.overlayDesign)) {
                     document.getElementById('overlay-design').value = data.overlayDesign;
                 } else {
@@ -2401,9 +2515,10 @@
 
         function updateClock() {
             const now = new Date();
-            const isCockpit = document.getElementById('overlay-wrapper').classList.contains('design-cockpit');
-            const timeZone = isCockpit ? 'Asia/Tokyo' : undefined;
-            const time = isCockpit
+            const usesJapanTime = document.getElementById('overlay-wrapper')
+                .matches('.design-cockpit, .design-airline');
+            const timeZone = usesJapanTime ? 'Asia/Tokyo' : undefined;
+            const time = usesJapanTime
                 ? now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
                 : `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
             document.getElementById('display-time').innerText = time;

@@ -316,7 +316,19 @@
     overlay.applySettingsObject({ tickerFontSize: 99 });
     assert(overlay.document.getElementById("ticker-font-size").value === "30",
       "An invalid ticker font size must be ignored.");
-    overlay.applySettingsObject({ overlayDesign: "glass", tickerFontSize: 13 });
+    overlay.applySettingsObject({ overlayDesign: "airline", callsign: "ANA567", tickerText: "Aviso" });
+    const airlineVar = name => wrapper.style.getPropertyValue(name);
+    assert(wrapper.classList.contains("design-airline") && wrapper.classList.contains("design-journal") &&
+      !ticker.hidden && airlineVar("--airline-bg") === "#0a2f7a" &&
+      airlineVar("--airline-border") === "#38bdf8" && airlineVar("--airline-outer") === "transparent" &&
+      overlay.document.querySelector(".clock-zone").textContent === "Japão",
+    "The airline design must paint the journal layout and ticker with the airline colors.");
+    overlay.applySettingsObject({ callsign: "CSN380", tickerText: "" });
+    assert(airlineVar("--airline-outer") === "#e4002b" && ticker.hidden,
+      "Three-color airlines must get an outer border, and an empty ticker must stay hidden.");
+    overlay.applySettingsObject({ callsign: "ZZZ1" });
+    assert(airlineVar("--airline-bg") === "#1e293b", "Unknown airlines must use the neutral colors.");
+    overlay.applySettingsObject({ overlayDesign: "glass", tickerFontSize: 13, tickerText: "Aviso" });
     overlay.applySettingsObject({ tickerLabel: "  " });
     assert(overlay.document.getElementById("ticker-label").hidden && !ticker.hidden,
       "An empty title must hide only the fixed label, not the ticker.");
