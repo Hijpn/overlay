@@ -609,13 +609,13 @@
             display: flex;
             align-items: center;
             min-width: 0;
-            height: 32px;
+            height: max(32px, calc(var(--ticker-font-size, 13px) * 1.8));
             margin-top: 5px;
             overflow: hidden;
             color: #fff;
             background: rgba(6, 21, 45, 0.94);
             border-radius: 4px;
-            font-size: 13px;
+            font-size: var(--ticker-font-size, 13px);
             font-weight: 600;
         }
 
@@ -632,7 +632,7 @@
             padding: 0 14px;
             background: #f9a53e;
             color: #0d1b2a;
-            font-size: 11px;
+            font-size: calc(var(--ticker-font-size, 13px) - 2px);
             font-weight: 800;
             letter-spacing: 0.5px;
         }
@@ -690,7 +690,7 @@
         }
 
         .design-minimal .ticker {
-            height: 26px;
+            height: max(26px, calc(var(--ticker-font-size, 13px) * 1.8));
             margin-top: 2px;
             background: rgba(6, 21, 45, 0.72);
             border-top: 1px solid #f9a53e;
@@ -1127,6 +1127,12 @@
             <label for="ticker-message">Aviso do ticker</label>
             <input type="text" id="ticker-message" placeholder="Digite o aviso que passará na tela">
             <div class="form-hint">O ticker aparece nos novos modelos quando há um aviso. Deixe vazio para ocultá-lo.</div>
+        </div>
+
+        <div class="form-group">
+            <label for="ticker-font-size">Tamanho da letra do aviso <span id="val-ticker-font-size">13px</span></label>
+            <input type="range" id="ticker-font-size" min="12" max="36" step="1" value="13"
+                   oninput="updateTickerFontSize()">
         </div>
 
         <div class="form-group">
@@ -1691,6 +1697,13 @@
             document.documentElement.style.setProperty('--overlay-font-bump', `${increase}px`);
         }
 
+        function updateTickerFontSize() {
+            const size = document.getElementById('ticker-font-size').value;
+            document.getElementById('val-ticker-font-size').innerText = `${size}px`;
+            document.documentElement.style.setProperty('--ticker-font-size', `${size}px`);
+            requestAnimationFrame(updateTickerAnimation);
+        }
+
         function updateTickerSpeedLabel() {
             document.getElementById('val-ticker-speed').innerText =
                 `${document.getElementById('ticker-speed').value} px/s`;
@@ -2141,6 +2154,7 @@
                 tickerLabel: document.getElementById('ticker-label-input').value.trim(),
                 tickerText: document.getElementById('ticker-message').value,
                 tickerSpeed: Number(document.getElementById('ticker-speed').value),
+                tickerFontSize: Number(document.getElementById('ticker-font-size').value),
                 telemetryIntervalSeconds: Number(document.getElementById('slider-telemetry-interval').value)
             };
 
@@ -2221,6 +2235,15 @@
                     document.getElementById('ticker-speed').value = String(data.tickerSpeed);
                 } else {
                     console.warn('Velocidade do ticker inválida:', data.tickerSpeed);
+                }
+            }
+            if (data.tickerFontSize !== undefined) {
+                if (Number.isFinite(data.tickerFontSize) &&
+                    data.tickerFontSize >= 12 && data.tickerFontSize <= 36) {
+                    document.getElementById('ticker-font-size').value = String(data.tickerFontSize);
+                    updateTickerFontSize();
+                } else {
+                    console.warn('Tamanho da letra do aviso inválido:', data.tickerFontSize);
                 }
             }
             if (data.overlayDesign !== undefined || data.tickerLabel !== undefined ||

@@ -83,9 +83,11 @@
     "The route, visibility, design, flight symbol, ticker message and speed must be synchronized.");
 
     control.document.getElementById("overlay-design").value = "cockpit";
+    control.document.getElementById("ticker-font-size").value = "24";
     control.pushSettingsToFirebase();
-    assert(control.testWrites[control.testWrites.length - 1].overlayDesign === "cockpit",
-      "The Cockpit Glass selection must be included in synchronized settings.");
+    assert(control.testWrites[control.testWrites.length - 1].overlayDesign === "cockpit" &&
+      control.testWrites[control.testWrites.length - 1].tickerFontSize === 24,
+      "The Cockpit Glass selection and ticker font size must be synchronized.");
 
     control.eval('settingsRef.update = async () => { throw new Error("Permission denied"); }');
     control.toggleFlightVisibility();
@@ -286,6 +288,16 @@
         }),
     "Switching away from Cockpit Glass must restore the local clock and label.");
     overlay.eval("Date = window.originalDate");
+    for (const design of ["journal", "minimal", "glass", "cockpit"]) {
+      overlay.applySettingsObject({ overlayDesign: design, tickerText: "Aviso", tickerFontSize: 30 });
+      assert(overlay.getComputedStyle(overlay.document.getElementById("ticker-text")).fontSize === "30px" &&
+        overlay.getComputedStyle(overlay.document.getElementById("ticker-label")).fontSize === "28px",
+        "The ticker font size must apply to every ticker design.");
+    }
+    overlay.applySettingsObject({ tickerFontSize: 99 });
+    assert(overlay.document.getElementById("ticker-font-size").value === "30",
+      "An invalid ticker font size must be ignored.");
+    overlay.applySettingsObject({ overlayDesign: "glass", tickerFontSize: 13 });
     overlay.applySettingsObject({ tickerLabel: "  " });
     assert(overlay.document.getElementById("ticker-label").hidden && !ticker.hidden,
       "An empty title must hide only the fixed label, not the ticker.");
